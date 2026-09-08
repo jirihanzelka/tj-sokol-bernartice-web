@@ -3,8 +3,7 @@ import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://jirihanzelka.github.io',
-  base: '/tj-sokol-bernartice-web',
+  site: 'https://sokolbno.cz',
   trailingSlash: 'always',
   output: 'static',
   integrations: [sitemap()],
