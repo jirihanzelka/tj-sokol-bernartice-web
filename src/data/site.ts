@@ -1,8 +1,9 @@
 export const navigation = [
-  { id: 'program', label: 'Program', path: 'program/' },
-  { id: 'sections', label: 'Oddíly', path: 'oddily/' },
-  { id: 'history', label: 'Historie', path: 'historie/' },
+  { id: 'sections', label: 'Oddíly a cvičení', path: 'oddily/' },
+  { id: 'program', label: 'Rozvrh a akce', path: 'program/' },
   { id: 'venues', label: 'Sportoviště', path: 'sportoviste/' },
+  { id: 'about', label: 'O Sokolu', path: 'o-sokolu/' },
+  { id: 'contact', label: 'Kontakt', path: 'kontakt/' },
 ] as const;
 
 export type NavigationId = (typeof navigation)[number]['id'];

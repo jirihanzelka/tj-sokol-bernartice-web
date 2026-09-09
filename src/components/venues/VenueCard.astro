@@ -1,13 +1,19 @@
 ---
 import { Image } from 'astro:assets';
 import type { Venue } from '../../data/content';
+import type { VenueDetails } from '../../data/venue-details';
+import { sitePath } from '../../utils/urls';
 
 interface Props {
   venue: Venue;
+  details?: VenueDetails;
   index: number;
 }
 
-const { venue, index } = Astro.props;
+const { venue, details, index } = Astro.props;
+
+const equipment = details?.equipment;
+const uses = details?.uses;
 ---
 
 <article class:list={['venue-card', { reverse: index % 2 === 1 }]} id={venue.slug}>
@@ -24,15 +30,47 @@ const { venue, index } = Astro.props;
     <p class="venue-index">{String(index + 1).padStart(2, '0')}</p>
     <h2>{venue.name}</h2>
     <p class="venue-lead">{venue.summary}</p>
-    <p>{venue.detail}</p>
-    <dl>
+
+    <div class="venue-details">
+      <section>
+        <h3>Vybavení</h3>
+        {
+          equipment?.length ? (
+            <ul>
+              {equipment.map((item) => <li>{item}</li>)}
+            </ul>
+          ) : (
+            <p>Podrobnosti o vybavení doplníme.</p>
+          )
+        }
+      </section>
+      <section>
+        <h3>Využití</h3>
+        {
+          uses?.length ? (
+            <ul>
+              {uses.map((item) => <li>{item}</li>)}
+            </ul>
+          ) : (
+            <p>Aktuální využití doplníme.</p>
+          )
+        }
+      </section>
+      <section>
+        <h3>Pronájem</h3>
+        <p>{details?.rental ?? 'Možnosti a podmínky pronájmu ověřte u TJ Sokol.'}</p>
+        <a class="contact-link" href={`${sitePath('kontakt/')}#sportoviste`}>Kontakt ke sportovištím</a>
+      </section>
+    </div>
+
+    <dl class="venue-location">
       <div>
-        <dt>Souřadnice</dt>
+        <dt>Poloha</dt>
         <dd>{venue.coordinates}</dd>
       </div>
     </dl>
     <a class="venue-link" href={venue.mapUrl} target="_blank" rel="noreferrer">
-      Otevřít v mapě
+      Navigovat
       <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
     </a>
   </div>
@@ -87,9 +125,46 @@ const { venue, index } = Astro.props;
     line-height: 1.4;
   }
 
-  .venue-copy > p:not(.venue-index, .venue-lead) { color: var(--muted, #616161); }
+  .venue-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 28px;
+    margin-top: 12px;
+  }
 
-  dl { margin: 26px 0 30px; }
+  .venue-details section {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .venue-details section:last-child { grid-column: 1 / -1; }
+
+  .venue-details h3 {
+    margin: 0 0 8px;
+    color: var(--red);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .venue-details p,
+  .venue-details ul {
+    margin: 0;
+    color: var(--muted, #616161);
+    line-height: 1.55;
+  }
+
+  .venue-details ul { padding-left: 18px; }
+
+  .contact-link {
+    display: inline-block;
+    margin-top: 9px;
+    color: inherit;
+    font-weight: 700;
+    text-underline-offset: 3px;
+  }
+
+  .venue-location { margin: 26px 0 30px; }
   dl div { display: grid; gap: 4px; }
   dt { color: var(--muted, #616161); font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; }
   dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -112,5 +187,10 @@ const { venue, index } = Astro.props;
     .venue-photo { min-height: 330px; }
     .venue-copy { min-height: 0; padding: 44px 24px 60px; }
     .venue-index { margin-bottom: 22px; }
+  }
+
+  @media (max-width: 460px) {
+    .venue-details { grid-template-columns: 1fr; }
+    .venue-details section:last-child { grid-column: auto; }
   }
 </style>

@@ -24,9 +24,19 @@ export type ClubSection = {
   name: string;
   shortName?: string;
   summary: string;
-  audience: string;
-  activity: string;
-  venue: string;
+  audience?: string;
+  venue?: string;
+  contact?: {
+    name?: string;
+    role?: string;
+    phone?: string;
+    phoneHref?: string;
+    email?: string;
+    emailHref?: string;
+  };
+  firstVisit?: string;
+  fees?: string;
+  bring?: string;
   externalUrl?: string;
 };
 
@@ -37,56 +47,38 @@ export const clubSections: ClubSection[] = [
     name: 'Fotbal',
     shortName: 'Kopaná',
     summary: 'Oddíl kopané je součástí klubu od roku 1952.',
-    audience: 'Aktuální věkové skupiny zatím nejsou potvrzené.',
-    activity: 'Původní web aktuální termíny neuvádí.',
-    venue: 'Aktuální místo potvrďte s TJ.',
   },
   {
     slug: 'volejbal',
     number: '02',
     name: 'Volejbal',
-    summary: 'Volejbal patří mezi oddíly uvedené na původním klubovém webu.',
-    audience: 'Aktuální skupiny zatím nejsou potvrzené.',
-    activity: 'Původní web aktuální termíny neuvádí.',
-    venue: 'Aktuální místo potvrďte s TJ.',
+    summary: 'Volejbal patří mezi sportovní činnosti TJ.',
   },
   {
     slug: 'florbal',
     number: '03',
     name: 'Florbal',
-    summary: '„Bernatští Bobři“ na původním webu sdružovali děti a mládež školního věku.',
-    audience: 'Aktuální věkové skupiny zatím nejsou potvrzené.',
-    activity: 'Původní web aktuální termíny neuvádí.',
-    venue: 'Aktuální místo potvrďte s TJ.',
+    summary: '„Bernatští Bobři“ sdružovali děti a mládež školního věku.',
   },
   {
     slug: 'nohejbal',
     number: '04',
     name: 'Nohejbal',
-    summary: 'Původní web TJ odkazuje na samostatný web oddílu.',
-    audience: 'Aktuální skupiny zatím nejsou potvrzené.',
-    activity: 'Původní web TJ aktuální termíny neuvádí.',
-    venue: 'Aktuální místo potvrďte s oddílem.',
+    summary: 'Nohejbalový oddíl má vlastní web s dalšími informacemi.',
     externalUrl: 'https://bernartice-nohejbal.webnode.cz/',
   },
   {
     slug: 'turistika',
     number: '05',
     name: 'Turistika',
-    summary: 'Turistika patří mezi oddíly uvedené na původním klubovém webu.',
-    audience: 'Aktuální skupina zatím není potvrzená.',
-    activity: 'Původní web aktuální termíny neuvádí.',
-    venue: 'Aktuální místo potvrďte s TJ.',
+    summary: 'Turistika patří mezi aktivity TJ.',
   },
   {
     slug: 'aspv',
     number: '06',
     name: 'Sport pro všechny',
     shortName: 'ASPV',
-    summary: 'Na původním webu zastřešoval cvičení dětí, power jógu a volejbal dospělých.',
-    audience: 'Aktuální skupiny a jejich věk zatím nejsou potvrzené.',
-    activity: 'Původní web aktuální termíny neuvádí.',
-    venue: 'Aktuální místo potvrďte s TJ.',
+    summary: 'Zastřešoval cvičení dětí, power jógu a volejbal dospělých.',
   },
 ];
 

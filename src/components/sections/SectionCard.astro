@@ -1,5 +1,6 @@
 ---
 import type { ClubSection } from '../../data/content';
+import { regularActivities } from '../../data/program';
 import { sitePath } from '../../utils/urls';
 
 interface Props {
@@ -7,14 +8,42 @@ interface Props {
 }
 
 const { section } = Astro.props;
+const sectionActivities = regularActivities.filter((activity) => activity.sectionSlug === section.slug);
+const audiences = [
+  ...new Set(sectionActivities.flatMap((activity) => activity.audience ? [activity.audience] : [])),
+];
+const venues = [...new Set(sectionActivities.map((activity) => activity.venue))];
+const schedule = sectionActivities
+  .map((activity) => {
+    const time = `${activity.day} ${activity.time}`;
+    return sectionActivities.length > 1 ? `${activity.name}: ${time}` : time;
+  })
+  .join(' · ');
+
+const facts = [
+  {
+    label: 'Pro koho',
+    value: (section.audience ?? audiences.join(' · ')) || 'Skupiny doplňujeme',
+  },
+  { label: 'Kdy', value: schedule || 'Rozvrh doplňujeme' },
+  { label: 'Kde', value: (section.venue ?? venues.join(' · ')) || 'Místo doplňujeme' },
+];
 ---
 
 <a class="section-card" href={sitePath(`oddily/${section.slug}/`)}>
   <span class="section-number">{section.number}</span>
-  <span class="section-copy">
+  <div class="section-copy">
     <span class="section-name">{section.name}</span>
     <span class="section-summary">{section.summary}</span>
-  </span>
+    <dl class="section-facts">
+      {facts.map((fact) => (
+        <div>
+          <dt>{fact.label}</dt>
+          <dd>{fact.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
   <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
 </a>
 
@@ -55,6 +84,31 @@ const { section } = Astro.props;
     font-size: 16px;
   }
 
+  .section-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 24px;
+    margin: 18px 0 0;
+  }
+
+  .section-facts div { min-width: 0; }
+
+  .section-facts dt {
+    margin-bottom: 3px;
+    color: var(--red);
+    font-size: 11px;
+    font-weight: 720;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .section-facts dd {
+    margin: 0;
+    color: var(--muted, #616161);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
   .section-card > i {
     color: var(--red);
     font-size: 27px;
@@ -72,5 +126,9 @@ const { section } = Astro.props;
     }
 
     .section-summary { font-size: 14px; }
+    .section-facts { grid-template-columns: 1fr; gap: 8px; }
+    .section-facts dt,
+    .section-facts dd { display: inline; }
+    .section-facts dt::after { content: ': '; }
   }
 </style>

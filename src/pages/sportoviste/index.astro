@@ -1,12 +1,13 @@
 ---
 import VenueCard from '../../components/venues/VenueCard.astro';
 import { venues } from '../../data/content';
+import { venueDetailsBySlug } from '../../data/venue-details';
 import ContentLayout from '../../layouts/ContentLayout.astro';
 ---
 
 <ContentLayout
   title="Sportoviště"
-  description="Tři sportoviště TJ Sokol Bernartice nad Odrou s polohou převzatou z původního klubového webu."
+  description="Sportoviště TJ Sokol Bernartice nad Odrou, jejich poloha a připravované provozní informace."
   eyebrow="Naše zázemí"
   activeNav="venues"
 >
@@ -14,14 +15,17 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
     <p class="eyebrow red">Sportujeme doma</p>
     <h2>Tělocvična, antuka a hřiště u Odry.</h2>
     <p>
-      U každého místa uvádíme souřadnice převzaté z původního klubového webu a přímý
-      odkaz do mapy. Historické roky, současné využití ani provozní informace původní zdroj
-      spolehlivě nedokládá, proto je nedoplňujeme.
+      Přehled sportovišť TJ Sokol s jejich polohou. Informace o vybavení, aktuálním
+      využití a případném pronájmu postupně doplníme po ověření s klubem.
     </p>
   </section>
 
   <div class="venue-list">
-    {venues.map((venue, index) => <VenueCard venue={venue} index={index} />)}
+    {
+      venues.map((venue, index) => (
+        <VenueCard venue={venue} details={venueDetailsBySlug[venue.slug]} index={index} />
+      ))
+    }
   </div>
 </ContentLayout>
 

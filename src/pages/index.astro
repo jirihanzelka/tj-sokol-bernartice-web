@@ -1,8 +1,11 @@
 ---
 import { clubSections, venues } from '../data/content';
 import { site } from '../data/site';
+import { clubEvents } from '../data/program';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { sitePath } from '../utils/urls';
+
+const nextEvent = clubEvents[0];
 ---
 
 <BaseLayout title={site.name} description={site.description}>
@@ -23,31 +26,37 @@ import { sitePath } from '../utils/urls';
       <p class="hero-lead">Sport a setkávání pro všechny generace.</p>
       <div class="hero-actions">
         <a class="button button-primary" href={sitePath('oddily/')}>
-          Objevit oddíly
+          Chci sportovat
           <i class="ph ph-arrow-right" aria-hidden="true"></i>
         </a>
         <a class="button button-ghost" href={sitePath('program/')}>
-          Nejbližší akce
+          Rozvrh a akce
           <i class="ph ph-arrow-right" aria-hidden="true"></i>
         </a>
       </div>
     </div>
   </section>
 
+  <nav class="quick-paths" aria-label="Co vás zajímá">
+    <a href={sitePath('oddily/')}><strong>Chci začít sportovat</strong><span>Vyberte si oddíl nebo cvičení →</span></a>
+    <a href={sitePath('program/')}><strong>Kdy se potkáme?</strong><span>Pravidelný rozvrh a společné akce →</span></a>
+    <a href={sitePath('kontakt/')}><strong>Potřebuji se zeptat</strong><span>Kontakty na TJ a dotazy k oddílům →</span></a>
+  </nav>
+
   <section class="next-event" id="program" aria-labelledby="event-title">
     <i class="ph ph-calendar-dots event-icon" aria-hidden="true"></i>
     <div class="event-copy">
       <p>Aktuální program</p>
-      <h2 id="event-title">Nové termíny připravujeme</h2>
+      <h2 id="event-title">{nextEvent?.name ?? 'Nové termíny připravujeme'}</h2>
       <div class="event-meta">
         <span>
           <i class="ph ph-info" aria-hidden="true"></i>
-          Program zveřejníme, jakmile budou termíny potvrzené.
+          {nextEvent ? [nextEvent.date, nextEvent.time, nextEvent.venue].filter(Boolean).join(' · ') : 'Program zveřejníme, jakmile budou termíny potvrzené.'}
         </span>
       </div>
     </div>
     <a class="text-link" href={sitePath('program/')}>
-      Otevřít program
+      Rozvrh a akce
       <i class="ph ph-arrow-right" aria-hidden="true"></i>
     </a>
   </section>
@@ -89,8 +98,8 @@ import { sitePath } from '../utils/urls';
     <p class="eyebrow">Od roku 1919</p>
     <h2 id="club-title">Pohyb. Přátelství. Obec.</h2>
     <p>Více než sto let společných zážitků, dobrovolnictví a sportu v Bernarticích nad Odrou.</p>
-    <a class="history-link" href={sitePath('historie/')}>
-      Objevit historii a galerii
+    <a class="history-link" href={sitePath('o-sokolu/')}>
+      Poznat náš Sokol
       <i class="ph ph-arrow-right" aria-hidden="true"></i>
     </a>
   </section>
@@ -98,6 +107,17 @@ import { sitePath } from '../utils/urls';
 </BaseLayout>
 
 <style>
+  .quick-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+  .quick-paths a { display: grid; gap: 10px; padding: 30px; text-decoration: none; border-right: 1px solid var(--line); }
+  .quick-paths a:last-child { border-right: 0; }
+  .quick-paths a:hover { background: var(--soft); }
+  .quick-paths strong { font-size: 21px; }
+  .quick-paths span { color: var(--muted); font-size: 15px; }
+  @media (max-width: 720px) {
+    .quick-paths { grid-template-columns: 1fr; }
+    .quick-paths a { padding: 22px 20px; border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+
   .inline-link,
   .history-link {
     display: inline-flex;

@@ -105,8 +105,9 @@
 
   .brand-name {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
     white-space: nowrap;
     font-size: clamp(17px, 1.35vw, 21px);
     letter-spacing: -0.035em;
@@ -126,9 +127,9 @@
   }
 
   .site-header.is-scrolled .brand-name {
-    flex-direction: row;
-    gap: 8px;
-    font-size: 16px;
+    flex-direction: column;
+    gap: 0;
+    font-size: 15px;
     line-height: 1.2;
   }
 
@@ -138,7 +139,7 @@
     display: flex;
     margin-left: auto;
     align-items: center;
-    gap: clamp(26px, 3.2vw, 46px);
+    gap: clamp(18px, 2vw, 28px);
     font-size: 17px;
   }
 
@@ -205,7 +206,7 @@
   .hero {
     position: relative;
     display: flex;
-    min-height: clamp(560px, 48vw, 630px);
+    min-height: clamp(440px, 40vw, 520px);
     margin-top: 28px;
     align-items: flex-end;
     overflow: hidden;
@@ -488,7 +489,7 @@
     }
 
     .desktop-nav { gap: 24px; }
-    .hero-content { margin-bottom: 130px; }
+    .hero-content { margin-bottom: 60px; }
   }
 
   @media (max-width: 1080px) {
@@ -541,7 +542,7 @@
     body { background: #fff; }
 
     .hero {
-      min-height: 680px;
+      min-height: 460px;
       margin-top: 0;
       border-radius: 0;
     }

@@ -1,105 +1,143 @@
 ---
+import { clubSections } from '../../data/content';
+import { clubEvents, regularActivities } from '../../data/program';
 import ContentLayout from '../../layouts/ContentLayout.astro';
 import { sitePath } from '../../utils/urls';
+
+const sectionNames = new Map(clubSections.map((section) => [section.slug, section.name]));
 ---
 
 <ContentLayout
-  title="Program"
-  description="Přehled akcí a společných aktivit TJ Sokol Bernartice nad Odrou."
+  title="Rozvrh a akce"
+  description="Pravidelné sportovní aktivity a jednorázové akce TJ Sokol Bernartice nad Odrou na jednom místě."
   eyebrow="Co se děje"
   activeNav="program"
 >
-  <section class="program-shell" aria-labelledby="program-status-title">
-    <div class="program-status">
-      <div class="calendar-mark" aria-hidden="true">
-        <i class="ph ph-calendar-dots"></i>
-      </div>
-      <div>
-        <p class="status-label">Aktuálně</p>
-        <h2 id="program-status-title">Program právě doplňujeme.</h2>
-        <p>
-          Starý kalendář obsahoval převážně neověřená opakování založená před mnoha lety.
-          Dokud nepotvrdíme nový zdroj termínů, raději nezobrazujeme událost, která už nemusí platit.
-        </p>
-      </div>
+  <section class="program-section" aria-labelledby="schedule-title">
+    <div class="section-heading">
+      <p class="eyebrow red">Každý týden</p>
+      <h2 id="schedule-title">Pravidelné aktivity</h2>
+      <p>Tréninky, cvičení a další pravidelná setkání oddílů.</p>
     </div>
 
-    <aside class="program-contact" aria-labelledby="program-contact-title">
-      <p class="eyebrow red">Co mezitím?</p>
-      <h2 id="program-contact-title">Prohlédněte si naše oddíly.</h2>
-      <p>Aktuální termíny zveřejníme, jakmile budou potvrzené.</p>
-      <a class="quiet-link" href={sitePath('oddily/')}>Vybrat oddíl</a>
-    </aside>
+    {regularActivities.length > 0 ? (
+      <div class="item-list">
+        {regularActivities.map((activity) => (
+          <article class="activity">
+            <p class="date"><strong>{activity.day}</strong><span>{activity.time}</span></p>
+            <div>
+              <p class="item-label">{sectionNames.get(activity.sectionSlug) ?? 'Oddíl'}</p>
+              <h3>{activity.name}</h3>
+              {activity.audience && <p>{activity.audience}</p>}
+              <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i>{activity.venue}</p>
+            </div>
+            <a href={sitePath(activity.path ?? `oddily/${activity.sectionSlug}/`)} aria-label={`Podrobnosti: ${activity.name}`}><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <div class="empty-state">
+        <i class="ph ph-clock" aria-hidden="true"></i>
+        <div><h3>Rozvrh doplňujeme.</h3><p>Potvrzené dny a časy aktivit zde zveřejníme.</p></div>
+      </div>
+    )}
   </section>
+
+  <section class="program-section events" aria-labelledby="events-title">
+    <div class="section-heading">
+      <p class="eyebrow red">Kalendář</p>
+      <h2 id="events-title">Jednorázové akce</h2>
+      <p>Turnaje, výlety, klubová setkání a další mimořádné události.</p>
+    </div>
+
+    {clubEvents.length > 0 ? (
+      <div class="item-list">
+        {clubEvents.map((event) => (
+          <article class="event">
+            <p class="date"><strong>{event.date}</strong>{event.time && <span>{event.time}</span>}</p>
+            <div>
+              <h3>{event.name}</h3>
+              {event.summary && <p>{event.summary}</p>}
+              {event.venue && <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i>{event.venue}</p>}
+            </div>
+            {event.path && <a href={sitePath(event.path)} aria-label={`Podrobnosti: ${event.name}`}><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>}
+          </article>
+        ))}
+      </div>
+    ) : (
+      <div class="empty-state">
+        <i class="ph ph-calendar-dots" aria-hidden="true"></i>
+        <div><h3>Žádná potvrzená akce tu zatím není.</h3><p>Nové termíny přidáme, jakmile budou domluvené.</p></div>
+      </div>
+    )}
+  </section>
+
+  <aside class="program-help" aria-labelledby="program-help-title">
+    <div><p class="eyebrow">Chcete začít sportovat?</p><h2 id="program-help-title">Najděte si svůj oddíl.</h2></div>
+    <a href={sitePath('oddily/')}>Prohlédnout oddíly<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+  </aside>
 </ContentLayout>
 
 <style>
-  .program-shell {
+  .program-section {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
-    min-height: 560px;
+    grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.28fr);
+    gap: clamp(48px, 8vw, 120px);
+    padding: clamp(72px, 8vw, 112px) clamp(30px, 7.8vw, 120px);
   }
-
-  .program-status {
+  .events { background: var(--soft); }
+  .section-heading h2 { margin-bottom: 18px; font-size: clamp(36px, 4.4vw, 62px); line-height: 1.04; letter-spacing: -0.055em; }
+  .section-heading > p:last-child { max-width: 460px; color: var(--muted); font-size: 17px; }
+  .empty-state {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
+    min-height: 190px;
     align-content: center;
-    gap: clamp(24px, 5vw, 74px);
-    padding: clamp(70px, 9vw, 140px) clamp(30px, 7.8vw, 120px);
+    align-items: start;
+    gap: 24px;
+    padding: clamp(28px, 4vw, 48px);
+    border: 1px solid var(--line);
+    background: #fff;
   }
-
-  .calendar-mark {
-    display: grid;
-    width: 88px;
-    height: 88px;
-    place-items: center;
-    border: 2px solid var(--red);
-    color: var(--red);
-    font-size: 42px;
-  }
-
-  .status-label { margin-bottom: 10px; color: var(--red); font-weight: 720; }
-
-  .program-status h2,
-  .program-contact h2 {
-    margin-bottom: 20px;
-    font-size: clamp(36px, 4.2vw, 64px);
-    line-height: 1.04;
-    letter-spacing: -0.055em;
-  }
-
-  .program-status div:last-child > p:last-child {
-    max-width: 680px;
-    color: var(--muted);
-    font-size: 18px;
-  }
-
-  .program-contact {
+  .empty-state > i { color: var(--red); font-size: 38px; }
+  .empty-state h3 { margin: 2px 0 8px; font-size: clamp(22px, 2.5vw, 30px); letter-spacing: -0.04em; }
+  .empty-state p { margin: 0; color: var(--muted); }
+  .item-list { border-top: 1px solid var(--line); }
+  .item-list article { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+  .date { margin: 0; color: var(--red); }
+  .date strong,
+  .date span { display: block; }
+  .date strong { font-weight: 720; }
+  .item-list h3 { margin: 0 0 5px; font-size: 23px; line-height: 1.2; letter-spacing: -0.035em; }
+  .item-list article > div > p:not(.item-label, .meta) { color: var(--muted); }
+  .item-label { margin-bottom: 3px; color: var(--red); font-size: 12px; font-weight: 720; text-transform: uppercase; letter-spacing: 0.08em; }
+  .meta { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--muted); }
+  .meta i,
+  .item-list article > a { color: var(--red); }
+  .item-list article > a { font-size: 25px; }
+  .program-help {
     display: flex;
-    justify-content: center;
-    flex-direction: column;
-    padding: clamp(60px, 7vw, 100px);
+    min-height: 260px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    padding: clamp(56px, 7vw, 84px) clamp(30px, 7.8vw, 120px);
     color: #fff;
     background: var(--ink);
   }
-
-  .program-contact > p:not(.eyebrow) { color: #c9c9c9; }
-
-  .quiet-link {
-    width: fit-content;
-    margin-top: 24px;
-    color: #fff;
-    text-underline-offset: 5px;
+  .program-help h2 { margin: 0; font-size: clamp(34px, 4vw, 56px); line-height: 1.04; letter-spacing: -0.055em; }
+  .program-help a { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--red); font-weight: 700; text-decoration: none; }
+  @media (max-width: 820px) {
+    .program-section { grid-template-columns: 1fr; }
+    .program-help { align-items: flex-start; flex-direction: column; }
   }
-
-  @media (max-width: 900px) {
-    .program-shell { grid-template-columns: 1fr; }
-    .program-contact { min-height: 420px; }
+  @media (max-width: 640px) {
+    .item-list article { grid-template-columns: 1fr; gap: 10px; }
+    .item-list article > a { justify-self: start; }
   }
-
-  @media (max-width: 560px) {
-    .program-status { grid-template-columns: 1fr; padding-inline: 20px; }
-    .calendar-mark { width: 68px; height: 68px; font-size: 34px; }
-    .program-contact { min-height: 0; padding: 64px 20px; }
+  @media (max-width: 520px) {
+    .program-section,
+    .program-help { padding-inline: 20px; }
+    .empty-state { grid-template-columns: 1fr; }
   }
 </style>
