@@ -21,121 +21,106 @@ const nextEvent = clubEvents[0];
     <div class="hero-shade" aria-hidden="true"></div>
 
     <div class="hero-content">
-      <p class="eyebrow">TJ Sokol <span aria-hidden="true">•</span> od roku 1919</p>
+      <p class="eyebrow">TJ Sokol <span aria-hidden="true">•</span> od roku {site.founded}</p>
       <h1 id="hero-title">Jsme v pohybu<span>.</span></h1>
       <p class="hero-lead">Sport a setkávání pro všechny generace.</p>
-      <div class="hero-actions">
+      <div class="hero-actions" id="program">
         <a class="button button-primary" href={sitePath('oddily/')}>
-          Chci sportovat
-          <i class="ph ph-arrow-right" aria-hidden="true"></i>
+          Chci sportovat <i class="ph ph-arrow-right" aria-hidden="true"></i>
         </a>
         <a class="button button-ghost" href={sitePath('program/')}>
-          Rozvrh a akce
-          <i class="ph ph-arrow-right" aria-hidden="true"></i>
+          Rozvrh a akce <i class="ph ph-arrow-right" aria-hidden="true"></i>
         </a>
       </div>
     </div>
   </section>
 
-  <nav class="quick-paths" aria-label="Co vás zajímá">
-    <a href={sitePath('oddily/')}><strong>Chci začít sportovat</strong><span>Vyberte si oddíl nebo cvičení →</span></a>
-    <a href={sitePath('program/')}><strong>Kdy se potkáme?</strong><span>Pravidelný rozvrh a společné akce →</span></a>
-    <a href={sitePath('kontakt/')}><strong>Potřebuji se zeptat</strong><span>Kontakty na TJ a dotazy k oddílům →</span></a>
-  </nav>
-
-  <section class="next-event" id="program" aria-labelledby="event-title">
-    <i class="ph ph-calendar-dots event-icon" aria-hidden="true"></i>
-    <div class="event-copy">
-      <p>Aktuální program</p>
-      <h2 id="event-title">{nextEvent?.name ?? 'Nové termíny připravujeme'}</h2>
-      <div class="event-meta">
-        <span>
-          <i class="ph ph-info" aria-hidden="true"></i>
-          {nextEvent ? [nextEvent.date, nextEvent.time, nextEvent.venue].filter(Boolean).join(' · ') : 'Program zveřejníme, jakmile budou termíny potvrzené.'}
-        </span>
-      </div>
-    </div>
-    <a class="text-link" href={sitePath('program/')}>
-      Rozvrh a akce
-      <i class="ph ph-arrow-right" aria-hidden="true"></i>
-    </a>
-  </section>
-
-  <section class="content-section sections" id="oddily" aria-labelledby="sections-title">
-    <div class="section-heading">
-      <p class="eyebrow red">Najděte si svůj pohyb</p>
-      <h2 id="sections-title">Šest oddílů. Jeden Sokol.</h2>
-      <p>Fotbal, volejbal, florbal, nohejbal, turistika a sport pro všechny.</p>
-    </div>
-    <div class="section-list">
-      {clubSections.map((section) => (
-        <a href={sitePath(`oddily/${section.slug}/`)}>
-          <span>{section.number}</span>
-          <strong>{section.name}</strong>
-          <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+  <div class="compact-content home-content">
+    {nextEvent && (
+      <section class="home-event" aria-labelledby="event-title">
+        <div>
+          <h2 class="compact-row-title" id="event-title">{nextEvent.name}</h2>
+          <p>{[nextEvent.date, nextEvent.time, nextEvent.venue].filter(Boolean).join(' · ')}</p>
+        </div>
+        <a class="compact-link" href={sitePath('program/')}>
+          Rozvrh a akce <i class="ph ph-arrow-right" aria-hidden="true"></i>
         </a>
-      ))}
-    </div>
-  </section>
+      </section>
+    )}
 
-  <section class="content-section places" id="mista" aria-labelledby="places-title">
-    <div class="section-heading">
-      <p class="eyebrow red">Naše zázemí</p>
-      <h2 id="places-title">Sportujeme doma u Odry.</h2>
-      <a class="inline-link" href={sitePath('sportoviste/')}>
-        Prohlédnout sportoviště
-        <i class="ph ph-arrow-right" aria-hidden="true"></i>
-      </a>
-    </div>
-    <div class="place-list">
-      {venues.map((venue) => (
-        <p><strong>{venue.name}</strong><span>{venue.summary}</span></p>
-      ))}
-    </div>
-  </section>
+    <div class="home-guides">
+      <section id="oddily" aria-labelledby="sections-title">
+        <h2 class="compact-row-title" id="sections-title">Oddíly a cvičení</h2>
+        <ul class="compact-list home-links home-sections" role="list">
+          {clubSections.map((section) => (
+            <li>
+              <a href={sitePath(`oddily/${section.slug}/`)}>
+                {section.name} <i class="ph ph-arrow-right" aria-hidden="true"></i>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-  <section class="club-strip" id="klub" aria-labelledby="club-title">
-    <p class="eyebrow">Od roku 1919</p>
-    <h2 id="club-title">Pohyb. Přátelství. Obec.</h2>
-    <p>Více než sto let společných zážitků, dobrovolnictví a sportu v Bernarticích nad Odrou.</p>
-    <a class="history-link" href={sitePath('o-sokolu/')}>
-      Poznat náš Sokol
-      <i class="ph ph-arrow-right" aria-hidden="true"></i>
-    </a>
-  </section>
+      <section id="mista" aria-labelledby="places-title">
+        <h2 class="compact-row-title" id="places-title">Sportoviště</h2>
+        <ul class="compact-list home-links" role="list">
+          {venues.map((venue) => (
+            <li>
+              <a href={sitePath(`sportoviste/#${venue.slug}`)}>
+                {venue.name} <i class="ph ph-arrow-right" aria-hidden="true"></i>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
 
+    <section class="home-club" id="klub" aria-labelledby="club-title">
+      <div>
+        <h2 class="compact-row-title" id="club-title">O Sokolu</h2>
+        <p>Sport a dobrovolnictví v Bernarticích nad Odrou od roku {site.founded}.</p>
+      </div>
+      <div class="home-actions">
+        <a class="compact-link" href={sitePath('o-sokolu/')}>Poznat náš Sokol <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+        <a class="compact-link" href={sitePath('kontakt/')}>Kontakt <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </section>
+  </div>
 </BaseLayout>
 
 <style>
-  .quick-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
-  .quick-paths a { display: grid; gap: 10px; padding: 30px; text-decoration: none; border-right: 1px solid var(--line); }
-  .quick-paths a:last-child { border-right: 0; }
-  .quick-paths a:hover { background: var(--soft); }
-  .quick-paths strong { font-size: 21px; }
-  .quick-paths span { color: var(--muted); font-size: 15px; }
-  @media (max-width: 720px) {
-    .quick-paths { grid-template-columns: 1fr; }
-    .quick-paths a { padding: 22px 20px; border-right: 0; border-bottom: 1px solid var(--line); }
-  }
-
-  .inline-link,
-  .history-link {
-    display: inline-flex;
-    width: fit-content;
+  .home-content { display: grid; gap: clamp(24px, 4vw, 40px); }
+  .home-guides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 24px clamp(24px, 5vw, 64px); }
+  .home-links { margin-top: 10px; }
+  .home-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .home-links a {
+    display: flex;
+    min-height: 48px;
     align-items: center;
-    gap: 24px;
-    margin-top: 24px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid var(--red);
-    color: var(--red);
-    font-weight: 700;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 4px;
+    font-weight: 680;
+    overflow-wrap: anywhere;
     text-decoration: none;
   }
+  .home-links i, .home-links a:hover, .home-links a:focus-visible { color: var(--action-color); }
+  .home-links i { flex: 0 0 auto; }
 
-  .history-link {
-    margin-top: 38px;
-    border-color: #fff;
-    color: #fff;
+  .home-club, .home-event {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0 20px;
+    padding-block: 12px;
+    border-block: 1px solid var(--line);
   }
+  .home-club p, .home-event p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .home-actions { display: flex; flex-wrap: wrap; gap: 0 16px; }
 
+  @media (max-width: 760px) {
+    .home-guides { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>

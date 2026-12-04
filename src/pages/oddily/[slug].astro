@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths } from 'astro';
+import CompactInfoRow from '../../components/common/CompactInfoRow.astro';
 import { clubSections, type ClubSection } from '../../data/content';
 import { regularActivities } from '../../data/program';
 import ContentLayout from '../../layouts/ContentLayout.astro';
@@ -34,252 +35,108 @@ const hasDirectContact = Boolean(
   contact && (contact.name || contact.role || contact.phone || contact.email),
 );
 const contactPath = sitePath('kontakt/#oddily');
+const trainingFacts = [
+  { title: 'Pro koho', value: audience },
+  { title: 'Kdy', value: schedule },
+  { title: 'Kde', value: venue },
+].filter((fact) => fact.value);
 ---
 
-<ContentLayout
-  title={section.name}
-  description={section.summary}
-  eyebrow={`Oddíl ${section.number}`}
-  activeNav="sections"
->
-  <section class="section-detail">
-    {section.shortName && <p class="section-alias">Také jako {section.shortName}</p>}
-
-    <div class="fact-grid">
-      <article>
-        <i class="ph ph-users-three" aria-hidden="true"></i>
-        <p>Pro koho</p>
-        <h3>{audience || 'Aktuální skupiny právě doplňujeme.'}</h3>
-      </article>
-      <article>
-        <i class="ph ph-calendar-blank" aria-hidden="true"></i>
-        <p>Kdy</p>
-        <h3>{schedule || 'Aktuální rozvrh právě doplňujeme.'}</h3>
-      </article>
-      <article>
-        <i class="ph ph-map-pin" aria-hidden="true"></i>
-        <p>Kde</p>
-        <h3>{venue || 'Místo setkání právě doplňujeme.'}</h3>
-        <a href={sitePath('sportoviste/')}>Prohlédnout sportoviště</a>
-      </article>
-    </div>
-  </section>
-
-  <section class="visitor-info" aria-labelledby="visitor-info-title">
-    <div class="visitor-heading">
-      <p class="eyebrow red">Prakticky</p>
-      <h2 id="visitor-info-title">Než přijdete poprvé.</h2>
+<ContentLayout title={section.name} description={section.summary} activeNav="sections" compactIntro>
+  <div class="compact-content">
+    <div class="section-intro">
+      {section.shortName && <p class="section-alias">Také jako {section.shortName}</p>}
+      <p>{section.summary}</p>
     </div>
 
-    <div class="visitor-details">
-      <article>
-        <i class="ph ph-door-open" aria-hidden="true"></i>
-        <div>
-          <h3>První návštěva</h3>
-          <p>{section.firstVisit ?? 'Předem si ověřte aktuální termín a volné místo.'}</p>
-        </div>
-      </article>
-      <article>
-        <i class="ph ph-receipt" aria-hidden="true"></i>
-        <div>
-          <h3>Příspěvky</h3>
-          <p>{section.fees ?? 'Výši a způsob platby příspěvků právě doplňujeme.'}</p>
-        </div>
-      </article>
-      <article>
-        <i class="ph ph-backpack" aria-hidden="true"></i>
-        <div>
-          <h3>Co s sebou</h3>
-          <p>{section.bring ?? 'Potřebné oblečení a vybavení si ověřte u oddílu.'}</p>
-        </div>
-      </article>
-    </div>
-
-    <aside class="section-contact" aria-labelledby="section-contact-title">
-      <p class="eyebrow">Kontakt</p>
-      <h2 id="section-contact-title">Chcete se zapojit?</h2>
-      {hasDirectContact ? (
-        <div class="contact-person">
-          {contact?.name && <strong>{contact.name}</strong>}
-          {contact?.role && <span>{contact.role}</span>}
-          {contact?.phone && (
-            contact.phoneHref
+    <ul class="compact-list" role="list" aria-label="Informace o oddílu">
+      <CompactInfoRow title="První návštěva a kontakt">
+        <p>{section.firstVisit ?? 'Předem si ověřte aktuální termín a volné místo.'}</p>
+        {hasDirectContact && (
+          <div class="contact-person">
+            {contact?.name && <strong>{contact.name}</strong>}
+            {contact?.role && <span>{contact.role}</span>}
+            {contact?.phone && (contact.phoneHref
               ? <a href={contact.phoneHref}>{contact.phone}</a>
-              : <span>{contact.phone}</span>
-          )}
-          {contact?.email && (
-            contact.emailHref
+              : <span>{contact.phone}</span>)}
+            {contact?.email && (contact.emailHref
               ? <a href={contact.emailHref}>{contact.email}</a>
-              : <span>{contact.email}</span>
+              : <span>{contact.email}</span>)}
+          </div>
+        )}
+        <Fragment slot="actions">
+          <a class="compact-link" href={contactPath}>
+            Kontaktovat TJ <i class="ph ph-arrow-right" aria-hidden="true"></i>
+          </a>
+          {section.externalUrl && (
+            <a class="compact-link" href={section.externalUrl} target="_blank" rel="noreferrer">
+              Web oddílu <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+            </a>
           )}
-        </div>
-      ) : (
-        <p>Kontaktní osobu oddílu právě doplňujeme. Aktuální informace vám zatím potvrdí TJ.</p>
-      )}
-      <a class="contact-link" href={contactPath}>
-        Kontaktovat TJ
-        <i class="ph ph-arrow-right" aria-hidden="true"></i>
-      </a>
-      {section.externalUrl && (
-        <a class="external-link" href={section.externalUrl} target="_blank" rel="noreferrer">
-          Web oddílu
-          <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-        </a>
-      )}
-    </aside>
-  </section>
+        </Fragment>
+      </CompactInfoRow>
 
-  <nav class="section-pagination" aria-label="Další oddíly">
-    <a href={sitePath(`oddily/${previous.slug}/`)}>
-      <i class="ph ph-arrow-left" aria-hidden="true"></i>
-      <span><small>Předchozí</small>{previous.name}</span>
-    </a>
-    <a href={sitePath(`oddily/${next.slug}/`)}>
-      <span><small>Další</small>{next.name}</span>
-      <i class="ph ph-arrow-right" aria-hidden="true"></i>
-    </a>
-  </nav>
+      <CompactInfoRow title="Tréninky">
+        {trainingFacts.length > 0 ? (
+          <dl class="section-facts">
+            {trainingFacts.map((fact) => <div><dt>{fact.title}</dt><dd>{fact.value}</dd></div>)}
+          </dl>
+        ) : (
+          <p>Termíny, skupiny a místo setkání si ověřte u TJ.</p>
+        )}
+        <a slot="actions" class="compact-link" href={sitePath('sportoviste/')}>
+          Prohlédnout sportoviště <i class="ph ph-arrow-right" aria-hidden="true"></i>
+        </a>
+      </CompactInfoRow>
+
+      <CompactInfoRow title="Příspěvky a vybavení">
+        {section.fees || section.bring ? (
+          <dl class="section-facts">
+            <div><dt>Příspěvky</dt><dd>{section.fees ?? 'Výši a způsob platby si ověřte u oddílu.'}</dd></div>
+            <div><dt>Co s sebou</dt><dd>{section.bring ?? 'Potřebné oblečení a vybavení si ověřte u oddílu.'}</dd></div>
+          </dl>
+        ) : (
+          <p>Výši příspěvků a potřebné vybavení si ověřte před návštěvou.</p>
+        )}
+      </CompactInfoRow>
+    </ul>
+
+    <nav class="section-pagination" aria-label="Další oddíly">
+      <a class="compact-link" href={sitePath(`oddily/${previous.slug}/`)} aria-label={`Předchozí oddíl ${previous.name}`}>
+        <i class="ph ph-arrow-left" aria-hidden="true"></i> {previous.name}
+      </a>
+      <a class="compact-link" href={sitePath(`oddily/${next.slug}/`)} aria-label={`Další oddíl ${next.name}`}>
+        {next.name} <i class="ph ph-arrow-right" aria-hidden="true"></i>
+      </a>
+    </nav>
+  </div>
 </ContentLayout>
 
 <style>
-  .section-detail { padding: clamp(70px, 9vw, 130px) clamp(30px, 7.8vw, 120px); }
+  .section-intro { margin-bottom: 16px; }
+  .section-intro p { margin: 0; color: var(--muted); }
+  .section-intro .section-alias { margin-bottom: 4px; color: var(--action-color); font-size: 14px; font-weight: 720; }
 
-  .section-alias {
-    margin: 0 0 18px;
-    color: var(--red);
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  .fact-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .fact-grid article {
-    min-height: 250px;
-    padding: 38px clamp(24px, 4vw, 56px);
-    border-right: 1px solid var(--line);
-  }
-
-  .fact-grid article:last-child { border-right: 0; }
-  .fact-grid i { margin-bottom: 34px; color: var(--red); font-size: 34px; }
-  .fact-grid p { margin-bottom: 10px; color: var(--red); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
-  .fact-grid h3 { margin: 0; font-size: clamp(20px, 2vw, 29px); line-height: 1.25; letter-spacing: -0.035em; }
-  .fact-grid a { display: inline-block; margin-top: 24px; color: var(--red); font-weight: 700; text-underline-offset: 5px; }
-
-  .visitor-info {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
-    border-top: 1px solid var(--line);
-    background: var(--soft);
-  }
-
-  .visitor-heading {
-    grid-column: 1;
-    padding: clamp(70px, 8vw, 110px) clamp(30px, 7.8vw, 120px) 44px;
-  }
-
-  .visitor-heading h2 {
-    max-width: 680px;
-    margin: 0;
-    font-size: clamp(38px, 4.7vw, 68px);
-    line-height: 1.03;
-    letter-spacing: -0.055em;
-  }
-
-  .visitor-details {
-    grid-column: 1;
-    padding: 0 clamp(30px, 7.8vw, 120px) clamp(70px, 8vw, 110px);
-  }
-
-  .visitor-details article {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: 20px;
-    padding: 24px 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .visitor-details article:last-child { border-bottom: 1px solid var(--line); }
-  .visitor-details i { padding-top: 3px; color: var(--red); font-size: 26px; }
-  .visitor-details h3 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.03em; }
-  .visitor-details p { margin: 0; color: var(--muted); }
-
-  .section-contact {
+  .contact-person,
+  .section-facts {
     display: flex;
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    justify-content: center;
-    flex-direction: column;
-    padding: clamp(48px, 6vw, 82px);
-    color: #fff;
-    background: var(--ink);
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
   }
 
-  .section-contact .eyebrow { color: #ff5a67; }
-  .section-contact h2 { margin-bottom: 20px; font-size: clamp(34px, 3.8vw, 54px); line-height: 1.04; letter-spacing: -0.055em; }
-  .section-contact > p:not(.eyebrow) { color: #c9c9c9; }
+  .contact-person a { color: var(--action-color); text-underline-offset: 3px; }
+  .section-facts dt, .section-facts dd { display: inline; }
+  .section-facts dt { font-weight: 720; }
+  .section-facts dd { margin: 0 0 0 4px; }
 
-  .contact-person { display: grid; gap: 5px; margin-bottom: 6px; }
-  .contact-person strong { font-size: 20px; }
-  .contact-person span { color: #c9c9c9; }
-  .contact-person a { width: fit-content; color: #fff; text-underline-offset: 4px; }
-
-  .contact-link,
-  .external-link {
-    display: inline-flex;
-    width: fit-content;
-    align-items: center;
-    gap: 24px;
-    margin-top: 26px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid var(--red);
-    color: #fff;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .external-link { margin-top: 18px; border-bottom-width: 1px; color: #c9c9c9; }
-
-  .section-pagination { display: grid; grid-template-columns: 1fr 1fr; }
-  .section-pagination a {
+  .section-pagination {
     display: flex;
-    min-height: 130px;
-    align-items: center;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 30px;
-    padding: 28px clamp(24px, 5vw, 76px);
-    border-right: 1px solid var(--line);
-    text-decoration: none;
-  }
-  .section-pagination a:last-child { border-right: 0; text-align: right; }
-  .section-pagination small { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; }
-  .section-pagination span { font-size: 22px; font-weight: 720; }
-  .section-pagination i { color: var(--red); font-size: 26px; }
-
-  @media (max-width: 860px) {
-    .fact-grid { grid-template-columns: 1fr; }
-    .fact-grid article { min-height: 0; border-right: 0; border-bottom: 1px solid var(--line); }
-    .fact-grid article:last-child { border-bottom: 0; }
-    .fact-grid i { margin-bottom: 28px; }
-    .visitor-info { grid-template-columns: 1fr; }
-    .visitor-heading,
-    .visitor-details,
-    .section-contact { grid-column: 1; }
-    .section-contact { grid-row: auto; min-height: 390px; }
-  }
-
-  @media (max-width: 560px) {
-    .section-detail { padding-inline: 20px; }
-    .visitor-heading { padding: 64px 20px 36px; }
-    .visitor-details { padding: 0 20px 64px; }
-    .section-contact { min-height: 0; padding: 64px 20px; }
-    .section-pagination { grid-template-columns: 1fr; }
-    .section-pagination a { min-height: 102px; border-right: 0; border-bottom: 1px solid var(--line); }
+    gap: 0 16px;
+    margin-top: 12px;
   }
 </style>

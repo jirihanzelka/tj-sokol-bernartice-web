@@ -10,7 +10,7 @@ export type NavigationId = (typeof navigation)[number]['id'];
 
 export const site = {
   name: 'TJ Sokol Bernartice nad Odrou',
-  legalName: 'TJ Sokol Bernartice nad Odrou,spolek',
+  legalName: 'TJ Sokol Bernartice nad Odrou, spolek',
   shortName: 'TJ Sokol',
   locationName: 'Bernartice nad Odrou',
   description: 'Sport a setkávání pro všechny generace.',

@@ -245,8 +245,8 @@
   .hero {
     position: relative;
     display: flex;
-    min-height: clamp(440px, 40vw, 520px);
-    margin-top: 28px;
+    min-height: clamp(340px, 34vw, 460px);
+    margin-top: 20px;
     align-items: flex-end;
     overflow: hidden;
     border-radius: 5px;
@@ -273,7 +273,7 @@
     position: relative;
     z-index: 1;
     width: min(620px, calc(100% - 96px));
-    margin: 0 0 clamp(72px, 7vw, 96px) clamp(40px, 4.4vw, 56px);
+    margin: 0 0 clamp(34px, 5vw, 64px) clamp(40px, 4.4vw, 56px);
   }
 
   .eyebrow {
@@ -301,7 +301,7 @@
   h1 span { color: var(--red); }
 
   .hero-lead {
-    margin-bottom: 36px;
+    margin-bottom: 24px;
     font-size: clamp(19px, 1.5vw, 22px);
     font-weight: 560;
     letter-spacing: -0.025em;
@@ -349,159 +349,14 @@
     color: #fff;
   }
 
-  .next-event {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    min-height: 164px;
-    align-items: center;
-    gap: 38px;
-    padding: 30px clamp(30px, 5vw, 64px);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .event-icon {
-    color: var(--red);
-    font-size: 52px;
-  }
-
-  .event-copy > p {
-    margin-bottom: 8px;
-    color: var(--red);
-    font-size: 17px;
-    font-weight: 640;
-  }
-
-  .event-copy h2 {
-    margin-bottom: 12px;
-    font-size: clamp(27px, 2.2vw, 34px);
-    line-height: 1.15;
-    letter-spacing: -0.045em;
-  }
-
-  .event-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px 26px;
-    color: #535353;
-    font-size: 17px;
-  }
-
-  .event-meta span {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  .text-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 40px;
-    padding: 10px 0;
-    border-bottom: 2px solid var(--red);
-    color: var(--red);
-    font-size: 18px;
-    font-weight: 680;
-    text-decoration: none;
-  }
-
-  .content-section {
-    display: grid;
-    grid-template-columns: minmax(260px, 0.9fr) 1.6fr;
-    gap: clamp(50px, 7vw, 88px);
-    padding: clamp(76px, 8vw, 104px) clamp(30px, 5vw, 64px);
-  }
-
-  .section-heading h2,
-  .club-strip h2 {
-    margin-bottom: 20px;
-    font-size: clamp(38px, 4.2vw, 58px);
-    line-height: 1.03;
-    letter-spacing: -0.055em;
-  }
-
-  .section-heading > p:last-child {
-    max-width: 500px;
-    color: #5d5d5d;
-    font-size: 18px;
-  }
-
-  .section-list { border-top: 1px solid var(--line); }
-
-  .section-list a {
-    display: grid;
-    grid-template-columns: 54px 1fr auto;
-    min-height: 78px;
-    align-items: center;
-    gap: 18px;
-    border-bottom: 1px solid var(--line);
-    text-decoration: none;
-  }
-
-  .section-list a > span {
-    color: var(--red);
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .section-list strong {
-    font-size: clamp(22px, 2.3vw, 34px);
-    letter-spacing: -0.04em;
-  }
-
-  .section-list i {
-    color: var(--red);
-    font-size: 25px;
-    transition: transform 160ms ease;
-  }
-
-  .section-list a:hover i,
-  .section-list a:focus-visible i { transform: translate(4px, -4px); }
-
-  .places { background: var(--soft); }
-  .place-list { border-top: 1px solid #cfcfcb; }
-
-  .place-list p {
-    display: flex;
-    min-height: 86px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 30px;
-    margin: 0;
-    border-bottom: 1px solid #cfcfcb;
-  }
-
-  .place-list strong { font-size: 22px; }
-
-  .place-list span {
-    color: #676767;
-    text-align: right;
-  }
-
-  .club-strip {
-    padding: clamp(82px, 10vw, 120px) clamp(30px, 5vw, 64px);
-    color: #fff;
-    background: var(--red);
-  }
-
-  .club-strip h2 { max-width: 920px; }
-
-  .club-strip > p:not(.eyebrow) {
-    max-width: 680px;
-    margin: 0;
-    color: rgba(255, 255, 255, 0.86);
-    font-size: 19px;
-  }
-
   :focus-visible {
     outline: 3px solid #fff;
     outline-offset: 4px;
   }
 
-  .next-event :focus-visible,
-  .content-section :focus-visible,
   footer :focus-visible,
   .site-header :focus-visible,
-  main > :not(.hero, .club-strip) :focus-visible { outline-color: var(--red); }
+  main > :not(.hero) :focus-visible { outline-color: var(--red); }
 
   @media (max-width: 1100px) {
     .brand-name {
@@ -564,7 +419,7 @@
     body { background: #fff; }
 
     .hero {
-      min-height: 460px;
+      min-height: clamp(360px, 100vw, 420px);
       margin-top: 0;
       border-radius: 0;
     }
@@ -590,34 +445,6 @@
       width: 100%;
       justify-content: space-between;
     }
-
-    .next-event {
-      grid-template-columns: auto 1fr;
-      padding-block: 46px;
-    }
-
-    .event-icon { font-size: 48px; }
-
-    .text-link {
-      grid-column: 1 / -1;
-      justify-self: start;
-      margin-left: 78px;
-    }
-
-    .content-section {
-      grid-template-columns: 1fr;
-      gap: 44px;
-    }
-
-    .place-list p {
-      align-items: flex-start;
-      justify-content: flex-start;
-      flex-direction: column;
-      gap: 4px;
-      padding: 18px 0;
-    }
-
-    .place-list span { text-align: left; }
   }
 
   @media (max-width: 520px) {
@@ -635,21 +462,6 @@
     }
 
     .hero-content { margin-bottom: 34px; }
-
-    .next-event {
-      gap: 18px;
-      padding-inline: 20px;
-    }
-
-    .event-meta {
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .text-link { margin-left: 66px; }
-
-    .content-section,
-    .club-strip { padding-inline: 20px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
