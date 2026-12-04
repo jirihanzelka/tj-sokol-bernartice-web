@@ -19,9 +19,11 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
         <select id="event" required></select>
         <label for="participant">Jméno registrujícího</label>
         <input id="participant" name="participant" type="text" maxlength="100" autocomplete="name" required />
-        <label for="contact">Telefon nebo e-mail</label>
-        <input id="contact" name="contact" type="text" maxlength="160" aria-describedby="contact-purpose" required />
-        <p id="contact-purpose" class="field-help">Kontakt použije pořadatel pro domluvu účasti.</p>
+        <label for="phone">Telefon</label>
+        <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="160" aria-describedby="contact-purpose" />
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="contact-purpose" />
+        <p id="contact-purpose" class="field-help">Stačí vyplnit jeden kontakt pro domluvu účasti.</p>
         <label for="players">Počet hráčů</label>
         <input id="players" name="players" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required />
         <p id="price" class="price" aria-live="polite"></p>
@@ -57,7 +59,10 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
 
 <script>
   type OpenEvent = { id: string; name: string; amountHellers: number; unit: 'team' | 'person'; isDefault: boolean };
-  type RequestData = { requestId: string; eventId: string; participant: string; contact: string; players: number; amountHellers: number; unit: OpenEvent['unit'] };
+  type RequestData = {
+    requestId: string; eventId: string; participant: string; phone?: string; email?: string;
+    players: number; amountHellers: number; unit: OpenEvent['unit'];
+  };
   type Payment = { eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string };
 
   const root = document.querySelector<HTMLElement>('#reservation')!;
@@ -67,7 +72,8 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
   const fields = root.querySelector<HTMLFieldSetElement>('#reservation-fields')!;
   const eventField = root.querySelector<HTMLSelectElement>('#event')!;
   const participant = root.querySelector<HTMLInputElement>('#participant')!;
-  const contact = root.querySelector<HTMLInputElement>('#contact')!;
+  const phone = root.querySelector<HTMLInputElement>('#phone')!;
+  const email = root.querySelector<HTMLInputElement>('#email')!;
   const players = root.querySelector<HTMLInputElement>('#players')!;
   const issue = root.querySelector<HTMLButtonElement>('#issue')!;
   const retryEvents = root.querySelector<HTMLButtonElement>('#reload-events')!;
@@ -81,9 +87,12 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
 
   function readPending(): RequestData | undefined {
     try {
-      const value = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
-      if (value?.requestId && value.eventId && value.participant && value.contact && Number.isInteger(value.players) && Number.isInteger(value.amountHellers))
-        return value;
+      const value: (RequestData & { contact?: string }) | null = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
+      if (!value?.requestId || !value.eventId || !value.participant || !Number.isInteger(value.players) || !Number.isInteger(value.amountHellers))
+        return;
+      if (value.phone || value.email) return value;
+      const { contact, ...previous } = value;
+      if (contact) return contact.includes('@') ? { ...previous, email: contact } : { ...previous, phone: contact };
     } catch { /* The active page still supports retrying without browser storage. */ }
   }
 
@@ -169,8 +178,16 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
         participant.focus();
         return;
       }
+      const phoneValue = phone.value.trim();
+      const emailValue = email.value.trim();
+      if (!phoneValue && !emailValue) {
+        status.textContent = 'Zadejte telefon nebo e-mail.';
+        phone.focus();
+        return;
+      }
       storePending({
-        requestId: crypto.randomUUID(), eventId: selected.id, participant: name, contact: contact.value.trim(),
+        requestId: crypto.randomUUID(), eventId: selected.id, participant: name,
+        phone: phoneValue || undefined, email: emailValue || undefined,
         players: players.valueAsNumber, amountHellers: selected.amountHellers, unit: selected.unit,
       });
     }
@@ -194,7 +211,8 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
         if (previous && events.has(previous.eventId)) {
           eventField.value = previous.eventId;
           participant.value = previous.participant;
-          contact.value = previous.contact;
+          phone.value = previous.phone ?? '';
+          email.value = previous.email ?? '';
           players.value = String(previous.players);
           showPrice();
         }
@@ -234,7 +252,8 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
     storePending();
     activePayment = undefined;
     participant.value = '';
-    contact.value = '';
+    phone.value = '';
+    email.value = '';
     players.value = '1';
     paymentSection.hidden = true;
     void loadEvents();
