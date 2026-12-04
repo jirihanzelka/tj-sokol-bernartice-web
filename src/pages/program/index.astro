@@ -51,8 +51,22 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
       <a class="reservation-link" href={sitePath('rezervace/')}>Rezervace a platby <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </div>
 
-    {clubEvents.length > 0 ? (
-      <div class="item-list">
+    <div>
+      <div id="calendar-registrations" class="item-list" aria-live="polite"></div>
+      <p id="calendar-status" role="status" hidden></p>
+      <template id="calendar-event-template">
+        <article class="event">
+          <time class="date"><strong></strong><span></span></time>
+          <div>
+            <h3></h3>
+            <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i><span data-venue></span></p>
+            <p data-fee hidden></p>
+            <p data-availability></p>
+          </div>
+          <a class="calendar-registration" hidden>Přihlásit se</a>
+        </article>
+      </template>
+      {clubEvents.length > 0 && <div class="item-list">
         {clubEvents.map((event) => (
           <article class="event">
             <p class="date"><strong>{event.date}</strong>{event.time && <span>{event.time}</span>}</p>
@@ -64,13 +78,12 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
             {event.path && <a href={sitePath(event.path)} aria-label={`Podrobnosti: ${event.name}`}><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>}
           </article>
         ))}
-      </div>
-    ) : (
-      <div class="empty-state">
+      </div>}
+      {clubEvents.length === 0 && <div class="empty-state" id="calendar-empty" hidden>
         <i class="ph ph-calendar-dots" aria-hidden="true"></i>
         <div><h3>Žádná potvrzená akce tu zatím není.</h3><p>Nové termíny přidáme, jakmile budou domluvené.</p></div>
-      </div>
-    )}
+      </div>}
+    </div>
   </section>
 
   <aside class="program-help" aria-labelledby="program-help-title">
@@ -78,6 +91,65 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
     <a href={sitePath('oddily/')}>Prohlédnout oddíly<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
   </aside>
 </ContentLayout>
+
+<script>
+  import { fetchReservationEvents, formatRemainingPlaces, pragueDate, pragueTime, reservationMoney } from '../../utils/reservations';
+  import { sitePath } from '../../utils/urls';
+
+  const list = document.querySelector<HTMLElement>('#calendar-registrations')!;
+  const template = document.querySelector<HTMLTemplateElement>('#calendar-event-template')!;
+  const status = document.querySelector<HTMLElement>('#calendar-status')!;
+  const empty = document.querySelector<HTMLElement>('#calendar-empty');
+  let loading = false;
+
+  async function loadCalendar() {
+    if (loading) return;
+    loading = true;
+    try {
+      const events = await fetchReservationEvents(true);
+      const items = events.filter(event => event.startsAt && event.venue)
+        .sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!));
+      list.replaceChildren(...items.map(event => {
+        const row = template.content.cloneNode(true) as DocumentFragment;
+        const start = new Date(event.startsAt!);
+        const time = row.querySelector<HTMLTimeElement>('time')!;
+        time.dateTime = event.startsAt!;
+        time.querySelector('strong')!.textContent = pragueDate.format(start);
+        time.querySelector('span')!.textContent = pragueTime.format(start);
+        row.querySelector('h3')!.textContent = event.name;
+        row.querySelector('[data-venue]')!.textContent = event.venue!;
+        if (event.showFee) {
+          const fee = row.querySelector<HTMLElement>('[data-fee]')!;
+          fee.textContent = `Startovné ${reservationMoney.format(event.amountHellers / 100)} ${event.unit === 'team' ? 'za tým' : 'za osobu'}`;
+          fee.hidden = false;
+        }
+        const places = formatRemainingPlaces(event.remainingPlaces);
+        row.querySelector('[data-availability]')!.textContent = event.registrationOpen || event.remainingPlaces === 0
+          ? places : [places, 'Přihlášky jsou uzavřené.'].filter(Boolean).join(' ');
+        const link = row.querySelector<HTMLAnchorElement>('.calendar-registration')!;
+        if (event.registrationOpen && event.remainingPlaces != null && event.remainingPlaces > 0) {
+          link.href = sitePath(`rezervace/?${new URLSearchParams({ akce: event.id })}`);
+          link.setAttribute('aria-label', `Přihlásit se na akci ${event.name}`);
+          link.hidden = false;
+        }
+        return row;
+      }));
+      if (empty) empty.hidden = items.length > 0;
+      status.hidden = true;
+    } catch {
+      list.replaceChildren();
+      if (empty) empty.hidden = true;
+      status.textContent = 'Dostupnost akcí se nepodařilo načíst.';
+      status.hidden = false;
+    } finally {
+      loading = false;
+    }
+  }
+
+  window.addEventListener('pageshow', event => { if (event.persisted) void loadCalendar(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void loadCalendar(); });
+  void loadCalendar();
+</script>
 
 <style>
   .program-section {
@@ -117,6 +189,9 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
   .meta i,
   .item-list article > a { color: var(--red); }
   .item-list article > a { font-size: 25px; }
+  #calendar-registrations:empty { display: none; }
+  .empty-state[hidden], .calendar-registration[hidden] { display: none; }
+  .item-list article > .calendar-registration { font-size: 1rem; font-weight: 720; white-space: nowrap; }
   .program-help {
     display: flex;
     min-height: 260px;

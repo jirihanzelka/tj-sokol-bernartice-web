@@ -1,7 +1,5 @@
 ---
 import ContentLayout from '../../layouts/ContentLayout.astro';
-
-const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.ts.net:10000';
 ---
 
 <ContentLayout
@@ -9,7 +7,7 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
   description="Vyberte akci TJ Sokol a vystavte si QR kód pro úhradu startovného."
   activeNav="program"
 >
-  <div class="reservation" id="reservation" data-api={api}>
+  <div class="reservation" id="reservation">
     <p id="reservation-status" role="status">Načítáme otevřené akce…</p>
     <button id="reload-events" type="button" class="secondary" hidden>Zkusit načíst akce znovu</button>
     <noscript><p>Pro vystavení QR platby zapněte JavaScript a obnovte stránku.</p></noscript>
@@ -19,22 +17,27 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
         <select id="event" required></select>
         <label for="participant">Jméno registrujícího</label>
         <input id="participant" name="participant" type="text" maxlength="100" autocomplete="name" required />
-        <label for="phone">Telefon</label>
+        <label id="phone-label" for="phone">Telefon</label>
         <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="160" aria-describedby="contact-purpose" />
-        <label for="email">E-mail</label>
+        <label for="email">E-mail <span id="email-required" hidden>(povinný)</span></label>
         <input id="email" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="contact-purpose" />
         <p id="contact-purpose" class="field-help">Stačí vyplnit jeden kontakt pro domluvu účasti.</p>
         <label for="players">Počet hráčů</label>
-        <input id="players" name="players" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required />
+        <input id="players" name="players" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-describedby="availability" required />
+        <p id="availability" class="field-help" aria-live="polite" hidden></p>
         <p id="price" class="price" aria-live="polite"></p>
+        <p id="privacy" class="field-help" hidden>Jméno a e-mail použijeme k vyřízení přihlášky a potvrzení platby.
+          <a id="privacy-notice" href="">Informace o zpracování osobních údajů</a>
+        </p>
       </fieldset>
       <button id="issue" type="submit">Vystavit QR platbu</button>
     </form>
     <section id="payment" aria-labelledby="payment-title" hidden>
       <h2 tabindex="-1" id="payment-title">QR platba vystavena</h2>
       <p id="payment-for"></p>
-      <p>Načtěte kód v mobilním bankovnictví nebo použijte údaje níže.</p>
-      <div class="payment-layout">
+      <p><strong id="payment-status"></strong> <span id="payment-deadline" hidden></span></p>
+      <p id="payment-instructions">Načtěte kód v mobilním bankovnictví nebo použijte údaje níže.</p>
+      <div class="payment-layout" id="payment-details">
         <div class="qr">
           <img id="payment-qr" width="240" height="240" alt="QR kód pro zadání platby" />
           <a id="download-qr" download="sokol-qr-platba.png">Stáhnout QR kód</a>
@@ -51,22 +54,27 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
           </dd></div>
         </dl>
       </div>
-      <p>Stav platby potvrdí pořadatel po kontrole bankovního výpisu.</p>
+      <p id="payment-review">Stav platby potvrdí pořadatel po kontrole bankovního výpisu.</p>
       <button id="new-payment" type="button" class="secondary">Vystavit další platbu</button>
     </section>
   </div>
 </ContentLayout>
 
 <script>
-  type OpenEvent = { id: string; name: string; amountHellers: number; unit: 'team' | 'person'; isDefault: boolean };
+  import { fetchReservationEvents, formatRemainingPlaces, paymentsEndpoint, pragueDate, pragueTime,
+    reservationMoney as money, type ReservationEvent } from '../../utils/reservations';
+
   type RequestData = {
     requestId: string; eventId: string; participant: string; phone?: string; email?: string;
-    players: number; amountHellers: number; unit: OpenEvent['unit'];
+    players: number; amountHellers: number; unit: ReservationEvent['unit'];
   };
-  type Payment = { eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string };
+  type Payment = {
+    eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string;
+    paymentDueAt?: string | null; status?: 'waiting' | 'paid';
+  };
 
   const root = document.querySelector<HTMLElement>('#reservation')!;
-  const api = root.dataset.api!.replace(/\/$/, '');
+  const linkedEvent = new URLSearchParams(location.search).get('akce');
   const status = root.querySelector<HTMLElement>('#reservation-status')!;
   const form = root.querySelector<HTMLFormElement>('#reservation-form')!;
   const fields = root.querySelector<HTMLFieldSetElement>('#reservation-fields')!;
@@ -74,16 +82,20 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
   const participant = root.querySelector<HTMLInputElement>('#participant')!;
   const phone = root.querySelector<HTMLInputElement>('#phone')!;
   const email = root.querySelector<HTMLInputElement>('#email')!;
+  const privacy = root.querySelector<HTMLElement>('#privacy')!;
+  const privacyNotice = root.querySelector<HTMLAnchorElement>('#privacy-notice')!;
   const players = root.querySelector<HTMLInputElement>('#players')!;
+  const availability = root.querySelector<HTMLElement>('#availability')!;
   const issue = root.querySelector<HTMLButtonElement>('#issue')!;
   const retryEvents = root.querySelector<HTMLButtonElement>('#reload-events')!;
   const paymentSection = root.querySelector<HTMLElement>('#payment')!;
-  const money = new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', minimumFractionDigits: 0 });
   const storageKey = 'sokol-reservation-v2';
-  const events = new Map<string, OpenEvent>();
+  const events = new Map<string, ReservationEvent>();
   let pending = readPending();
   let activePayment: Payment | undefined;
   let sending = false;
+  let loadingEvents = false;
+  let latestEventLoad = 0;
 
   function readPending(): RequestData | undefined {
     try {
@@ -114,33 +126,65 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
       : '';
   }
 
-  async function loadEvents() {
+  function updateForm() {
+    const selected = events.get(eventField.value);
+    const remaining = selected?.remainingPlaces;
+    const requiresEmail = selected?.requiresEmail === true;
+    const noticeUrl = selected?.privacyNoticeUrl;
+    players.max = String(Math.max(1, Math.min(999, remaining ?? 999)));
+    availability.textContent = loadingEvents ? 'Ověřujeme volná místa…' : formatRemainingPlaces(remaining);
+    availability.hidden = !availability.textContent;
+    email.required = requiresEmail;
+    phone.hidden = requiresEmail;
+    phone.disabled = requiresEmail;
+    root.querySelector<HTMLElement>('#phone-label')!.hidden = requiresEmail;
+    root.querySelector<HTMLElement>('#email-required')!.hidden = !requiresEmail;
+    root.querySelector<HTMLElement>('#contact-purpose')!.hidden = requiresEmail;
+    privacy.hidden = !requiresEmail || !noticeUrl;
+    if (noticeUrl) privacyNotice.href = noticeUrl;
+    issue.disabled = sending || (!pending && (loadingEvents || remaining === 0 || (requiresEmail && !noticeUrl)));
+    fields.disabled = sending || !!pending;
+    showPrice();
+  }
+
+  async function loadEvents(selectedId = eventField.value || linkedEvent || '', message = '') {
+    const loadId = ++latestEventLoad;
+    loadingEvents = true;
     retryEvents.hidden = true;
-    form.hidden = true;
-    status.textContent = 'Načítáme otevřené akce…';
+    if (form.hidden) status.textContent = 'Načítáme otevřené akce…';
+    updateForm();
     try {
-      const response = await fetch(`${api}/api/v1/events`, { signal: AbortSignal.timeout(12000) });
-      if (!response.ok) throw new Error();
-      const items: OpenEvent[] = await response.json();
+      const items = await fetchReservationEvents();
+      if (loadId !== latestEventLoad) return;
       events.clear();
       for (const item of items) events.set(item.id, item);
       eventField.replaceChildren(...items.map(item => new Option(item.name, item.id)));
-      if (items.length === 0) {
-        status.textContent = 'Přihlášky na akce zatím nejsou otevřené.';
+      const linkedEventClosed = linkedEvent && selectedId === linkedEvent && !events.has(linkedEvent);
+      if (items.length === 0 || linkedEventClosed) {
+        eventField.value = '';
+        form.hidden = true;
+        status.textContent = message || (linkedEventClosed ? 'Přihlášky na vybranou akci nejsou otevřené.' :
+          'Přihlášky na akce zatím nejsou otevřené.');
         retryEvents.hidden = false;
         return;
       }
       const defaultEvent = items.find(item => item.isDefault) ?? items[0];
-      eventField.value = defaultEvent.id;
+      eventField.value = events.has(selectedId) ? selectedId : defaultEvent.id;
       fields.hidden = false;
-      fields.disabled = false;
       issue.textContent = 'Vystavit QR platbu';
       form.hidden = false;
-      showPrice();
-      status.textContent = '';
+      status.textContent = message;
     } catch {
+      if (loadId !== latestEventLoad) return;
+      form.hidden = true;
       status.textContent = 'Otevřené akce se nepodařilo načíst. Zkuste to prosím znovu.';
+      if (message) status.textContent = `${message} ${status.textContent}`;
       retryEvents.hidden = false;
+    } finally {
+      if (loadId === latestEventLoad) {
+        loadingEvents = false;
+        updateForm();
+      }
     }
   }
 
@@ -150,11 +194,25 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
     issue.textContent = 'Zkusit vystavit stejnou platbu znovu';
     form.hidden = false;
     status.textContent = message;
+    updateForm();
   }
 
   function displayPayment(result: Payment) {
     activePayment = result;
+    const paid = result.status === 'paid';
+    const heading = root.querySelector<HTMLElement>('#payment-title')!;
+    heading.textContent = paid ? 'Platba potvrzena' : 'QR platba vystavena';
     root.querySelector('#payment-for')!.textContent = `${result.eventName} · ${result.participant} · Počet hráčů ${result.players}`;
+    root.querySelector('#payment-status')!.textContent = paid ? 'Uhrazeno' : 'Čeká na platbu';
+    root.querySelector<HTMLElement>('#payment-instructions')!.hidden = paid;
+    root.querySelector<HTMLElement>('#payment-details')!.hidden = paid;
+    root.querySelector<HTMLElement>('#payment-review')!.hidden = paid;
+    const deadline = root.querySelector<HTMLElement>('#payment-deadline')!;
+    deadline.hidden = !result.paymentDueAt || paid;
+    if (result.paymentDueAt) {
+      const due = new Date(result.paymentDueAt);
+      deadline.textContent = `· Uhradit do ${pragueDate.format(due)} v ${pragueTime.format(due)}`;
+    }
     root.querySelector('#payment-amount')!.textContent = money.format(result.amountHellers / 100);
     root.querySelector('#payment-account')!.textContent = result.account;
     root.querySelector('#payment-vs')!.textContent = result.vs;
@@ -164,12 +222,12 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
     status.textContent = '';
     form.hidden = true;
     paymentSection.hidden = false;
-    root.querySelector<HTMLElement>('#payment-title')!.focus();
+    heading.focus();
   }
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (sending) return;
+    if (issue.disabled) return;
     if (!pending) {
       const selected = events.get(eventField.value);
       const name = participant.value.trim();
@@ -178,11 +236,11 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
         participant.focus();
         return;
       }
-      const phoneValue = phone.value.trim();
+      const phoneValue = selected.requiresEmail ? '' : phone.value.trim();
       const emailValue = email.value.trim();
-      if (!phoneValue && !emailValue) {
-        status.textContent = 'Zadejte telefon nebo e-mail.';
-        phone.focus();
+      if (!emailValue && (selected.requiresEmail || !phoneValue)) {
+        status.textContent = selected.requiresEmail ? 'Zadejte e-mail.' : 'Zadejte telefon nebo e-mail.';
+        (selected.requiresEmail ? email : phone).focus();
         return;
       }
       storePending({
@@ -193,11 +251,10 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
     }
 
     sending = true;
-    issue.disabled = true;
-    fields.disabled = true;
+    updateForm();
     status.textContent = 'Ukládáme platbu…';
     try {
-      const response = await fetch(`${api}/api/v1/payments`, {
+      const response = await fetch(paymentsEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(pending),
@@ -207,16 +264,13 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
         const error = await response.json();
         const previous = pending;
         storePending();
-        await loadEvents();
-        if (previous && events.has(previous.eventId)) {
-          eventField.value = previous.eventId;
+        if (previous) {
           participant.value = previous.participant;
           phone.value = previous.phone ?? '';
           email.value = previous.email ?? '';
           players.value = String(previous.players);
-          showPrice();
         }
-        status.textContent = error.message || 'Zkontrolujte zadané údaje.';
+        await loadEvents(previous?.eventId, error.message || 'Zkontrolujte zadané údaje.');
       } else if (response.ok) {
         displayPayment(await response.json());
       } else {
@@ -228,7 +282,7 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
       showRetry('Spojení se přerušilo. Zkuste stejný požadavek znovu.');
     } finally {
       sending = false;
-      issue.disabled = false;
+      updateForm();
     }
   });
 
@@ -245,8 +299,8 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
       }
     });
   });
-  retryEvents.addEventListener('click', loadEvents);
-  eventField.addEventListener('change', showPrice);
+  retryEvents.addEventListener('click', () => void loadEvents());
+  eventField.addEventListener('change', () => void loadEvents());
   players.addEventListener('input', showPrice);
   root.querySelector('#new-payment')!.addEventListener('click', () => {
     storePending();
