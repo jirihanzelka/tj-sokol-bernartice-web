@@ -17,7 +17,6 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
     <section aria-labelledby="events-title">
       <header class="program-heading">
         <h2 id="events-title">Jednorázové akce</h2>
-        <a class="compact-link" href={sitePath('rezervace/')}>Rezervace a platby <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
       </header>
       <div id="calendar-registrations" class="item-list" aria-live="polite"></div>
       <p class="program-note" id="calendar-status" role="status" hidden></p>
@@ -168,7 +167,7 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
     letter-spacing: -0.045em;
   }
 
-  #schedule-title { scroll-margin-top: 88px; }
+  #events-title, #schedule-title { scroll-margin-top: 88px; }
 
   .meta > span:empty { display: none; }
 

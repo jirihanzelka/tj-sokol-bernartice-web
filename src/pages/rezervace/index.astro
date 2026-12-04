@@ -1,20 +1,23 @@
 ---
 import ContentLayout from '../../layouts/ContentLayout.astro';
+import { sitePath } from '../../utils/urls';
 ---
 
 <ContentLayout
-  title="Rezervace a platby"
-  description="Vyberte akci TJ Sokol a vystavte si QR kód pro úhradu startovného."
+  title="Přihláška na akci"
+  description="Přihlaste se na akci TJ Sokol a vystavte si QR kód pro úhradu startovného."
   activeNav="program"
+  compactIntro
 >
   <div class="reservation" id="reservation">
-    <p id="reservation-status" role="status">Načítáme otevřené akce…</p>
-    <button id="reload-events" type="button" class="secondary" hidden>Zkusit načíst akce znovu</button>
+    <a class="compact-link reservation-back" href={sitePath('program/#events-title')}>
+      <i class="ph ph-arrow-left" aria-hidden="true"></i> Zpět na akce
+    </a>
+    <p id="reservation-status" role="status"></p>
+    <button id="reload-event" type="button" class="secondary" hidden>Zkusit načíst přihlášku znovu</button>
     <noscript><p>Pro vystavení QR platby zapněte JavaScript a obnovte stránku.</p></noscript>
     <form id="reservation-form" hidden>
       <fieldset id="reservation-fields">
-        <label for="event">Akce</label>
-        <select id="event" required></select>
         <label for="participant">Jméno registrujícího</label>
         <input id="participant" name="participant" type="text" maxlength="100" autocomplete="name" required />
         <label id="phone-label" for="phone">Telefon</label>
@@ -62,6 +65,7 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
 </ContentLayout>
 
 <script>
+  import { site } from '../../data/site';
   import { fetchReservationEvents, formatRemainingPlaces, paymentsEndpoint, pragueDate, pragueTime,
     reservationMoney as money, type ReservationEvent } from '../../utils/reservations';
 
@@ -75,11 +79,11 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
   };
 
   const root = document.querySelector<HTMLElement>('#reservation')!;
+  const title = document.querySelector<HTMLHeadingElement>('main h1')!;
   const linkedEvent = new URLSearchParams(location.search).get('akce');
   const status = root.querySelector<HTMLElement>('#reservation-status')!;
   const form = root.querySelector<HTMLFormElement>('#reservation-form')!;
   const fields = root.querySelector<HTMLFieldSetElement>('#reservation-fields')!;
-  const eventField = root.querySelector<HTMLSelectElement>('#event')!;
   const participant = root.querySelector<HTMLInputElement>('#participant')!;
   const phone = root.querySelector<HTMLInputElement>('#phone')!;
   const email = root.querySelector<HTMLInputElement>('#email')!;
@@ -88,20 +92,24 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
   const players = root.querySelector<HTMLInputElement>('#players')!;
   const availability = root.querySelector<HTMLElement>('#availability')!;
   const issue = root.querySelector<HTMLButtonElement>('#issue')!;
-  const retryEvents = root.querySelector<HTMLButtonElement>('#reload-events')!;
+  const retryEvent = root.querySelector<HTMLButtonElement>('#reload-event')!;
   const paymentSection = root.querySelector<HTMLElement>('#payment')!;
-  const storageKey = 'sokol-reservation-v2';
-  const events = new Map<string, ReservationEvent>();
+  const legacyStorageKey = 'sokol-reservation-v2';
+  const storageKey = `${legacyStorageKey}:${linkedEvent}`;
+  let selectedEvent: ReservationEvent | undefined;
   let pending = readPending();
   let activePayment: Payment | undefined;
   let sending = false;
-  let loadingEvents = false;
+  let loadingEvent = false;
   let latestEventLoad = 0;
 
   function readPending(): RequestData | undefined {
+    if (!linkedEvent) return;
     try {
-      const value: (RequestData & { contact?: string }) | null = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
-      if (!value?.requestId || !value.eventId || !value.participant || !Number.isInteger(value.players) || !Number.isInteger(value.amountHellers))
+      const value: (RequestData & { contact?: string }) | null = JSON.parse(
+        sessionStorage.getItem(storageKey) ?? sessionStorage.getItem(legacyStorageKey) ?? 'null');
+      if (!value?.requestId || value.eventId !== linkedEvent || !value.participant ||
+          !Number.isInteger(value.players) || !Number.isInteger(value.amountHellers))
         return;
       if (value.phone || value.email) return value;
       const { contact, ...previous } = value;
@@ -113,12 +121,16 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
     pending = value;
     try {
       if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
-      else sessionStorage.removeItem(storageKey);
+      else {
+        sessionStorage.removeItem(storageKey);
+        const legacy: Partial<RequestData> | null = JSON.parse(sessionStorage.getItem(legacyStorageKey) ?? 'null');
+        if (legacy?.eventId === linkedEvent) sessionStorage.removeItem(legacyStorageKey);
+      }
     } catch { /* Keep the retry in memory when storage is disabled. */ }
   }
 
   function showPrice() {
-    const event = events.get(eventField.value);
+    const event = selectedEvent;
     const unit = event?.unit === 'team' ? 'za tým' : 'za osobu';
     const count = players.valueAsNumber;
     const total = event && players.validity.valid ? event.amountHellers * (event.unit === 'person' ? count : 1) : undefined;
@@ -128,12 +140,12 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
   }
 
   function updateForm() {
-    const selected = events.get(eventField.value);
+    const selected = selectedEvent;
     const remaining = selected?.remainingPlaces;
     const requiresEmail = selected?.requiresEmail === true;
     const noticeUrl = selected?.privacyNoticeUrl;
     players.max = String(Math.max(1, Math.min(999, remaining ?? 999)));
-    availability.textContent = loadingEvents ? 'Ověřujeme volná místa…' : formatRemainingPlaces(remaining);
+    availability.textContent = loadingEvent ? 'Ověřujeme volná místa…' : formatRemainingPlaces(remaining);
     availability.hidden = !availability.textContent;
     email.required = requiresEmail;
     phone.hidden = requiresEmail;
@@ -143,34 +155,35 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
     root.querySelector<HTMLElement>('#contact-purpose')!.hidden = requiresEmail;
     privacy.hidden = !requiresEmail || !noticeUrl;
     if (noticeUrl) privacyNotice.href = noticeUrl;
-    issue.disabled = sending || (!pending && (loadingEvents || remaining === 0 || (requiresEmail && !noticeUrl)));
+    issue.disabled = sending || (!pending && (!selected || loadingEvent || remaining === 0 || (requiresEmail && !noticeUrl)));
     fields.disabled = sending || !!pending;
     showPrice();
   }
 
-  async function loadEvents(selectedId = eventField.value || linkedEvent || '', message = '') {
+  async function loadEvent(message = '') {
+    if (!linkedEvent) {
+      status.textContent = 'Přihlášku otevřete odkazem Přihlásit se u konkrétní akce v programu.';
+      return;
+    }
+
     const loadId = ++latestEventLoad;
-    loadingEvents = true;
-    retryEvents.hidden = true;
-    if (form.hidden) status.textContent = 'Načítáme otevřené akce…';
+    loadingEvent = true;
+    retryEvent.hidden = true;
+    if (form.hidden) status.textContent = 'Načítáme přihlášku…';
     updateForm();
     try {
       const items = await fetchReservationEvents();
       if (loadId !== latestEventLoad) return;
-      events.clear();
-      for (const item of items) events.set(item.id, item);
-      eventField.replaceChildren(...items.map(item => new Option(item.name, item.id)));
-      const linkedEventClosed = linkedEvent && selectedId === linkedEvent && !events.has(linkedEvent);
-      if (items.length === 0 || linkedEventClosed) {
-        eventField.value = '';
+      selectedEvent = items.find(item => item.id === linkedEvent);
+      if (selectedEvent) showEventName(selectedEvent.name);
+      if (!selectedEvent || selectedEvent.registrationOpen === false || selectedEvent.remainingPlaces === 0) {
         form.hidden = true;
-        status.textContent = message || (linkedEventClosed ? 'Přihlášky na vybranou akci nejsou otevřené.' :
-          'Přihlášky na akce zatím nejsou otevřené.');
-        retryEvents.hidden = false;
+        status.textContent = message || (selectedEvent?.remainingPlaces === 0
+          ? 'Všechna místa na této akci jsou obsazená.'
+          : 'Přihlášky na vybranou akci nejsou otevřené.');
+        retryEvent.hidden = false;
         return;
       }
-      const defaultEvent = items.find(item => item.isDefault) ?? items[0];
-      eventField.value = events.has(selectedId) ? selectedId : defaultEvent.id;
       fields.hidden = false;
       issue.textContent = 'Vystavit QR platbu';
       form.hidden = false;
@@ -178,15 +191,20 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
     } catch {
       if (loadId !== latestEventLoad) return;
       form.hidden = true;
-      status.textContent = 'Otevřené akce se nepodařilo načíst. Zkuste to prosím znovu.';
+      status.textContent = 'Přihlášku se nepodařilo načíst. Zkuste to prosím znovu.';
       if (message) status.textContent = `${message} ${status.textContent}`;
-      retryEvents.hidden = false;
+      retryEvent.hidden = false;
     } finally {
       if (loadId === latestEventLoad) {
-        loadingEvents = false;
+        loadingEvent = false;
         updateForm();
       }
     }
+  }
+
+  function showEventName(name: string) {
+    title.textContent = name;
+    document.title = `${name} | ${site.shortName}`;
   }
 
   function showRetry(message: string) {
@@ -200,6 +218,7 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
 
   function displayPayment(result: Payment) {
     activePayment = result;
+    showEventName(result.eventName);
     const paid = result.status === 'paid';
     const heading = root.querySelector<HTMLElement>('#payment-title')!;
     heading.textContent = paid ? 'Platba potvrzena' : 'QR platba vystavena';
@@ -230,7 +249,7 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
     event.preventDefault();
     if (issue.disabled) return;
     if (!pending) {
-      const selected = events.get(eventField.value);
+      const selected = selectedEvent;
       const name = participant.value.trim();
       if (!selected || !name) {
         status.textContent = 'Vyplňte jméno registrujícího.';
@@ -271,7 +290,7 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
           email.value = previous.email ?? '';
           players.value = String(previous.players);
         }
-        await loadEvents(previous?.eventId, error.message || 'Zkontrolujte zadané údaje.');
+        await loadEvent(error.message || 'Zkontrolujte zadané údaje.');
       } else if (response.ok) {
         displayPayment(await response.json());
       } else {
@@ -300,8 +319,7 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
       }
     });
   });
-  retryEvents.addEventListener('click', () => void loadEvents());
-  eventField.addEventListener('change', () => void loadEvents());
+  retryEvent.addEventListener('click', () => void loadEvent());
   players.addEventListener('input', showPrice);
   root.querySelector('#new-payment')!.addEventListener('click', () => {
     storePending();
@@ -311,25 +329,27 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
     email.value = '';
     players.value = '1';
     paymentSection.hidden = true;
-    void loadEvents();
+    void loadEvent();
   });
 
   if (pending) {
     showRetry(`Můžete znovu načíst QR pro požadavek „${pending.participant}“.`);
   } else {
-    void loadEvents();
+    void loadEvent();
   }
 </script>
 
 <style>
-  .reservation { padding: clamp(24px, 5vw, 72px) clamp(20px, 7.8vw, 120px); background: var(--soft); }
+  .reservation { padding: clamp(16px, 3vw, 36px) var(--content-gutter) clamp(24px, 4vw, 48px); background: var(--soft); }
+  .reservation-back { margin-bottom: 8px; }
+  #reservation-status:empty { margin: 0; }
   [hidden] { display: none !important; }
   form, #payment { padding: clamp(20px, 4vw, 40px); border: 1px solid var(--line); background: white; }
   form { max-width: 40rem; }
   fieldset { display: grid; gap: .55rem; margin: 0; padding: 0; border: 0; }
   label, dt { font-weight: 720; }
-  input, select, button { font: inherit; }
-  input, select { width: 100%; margin-bottom: .6rem; padding: .65rem .75rem; border: 1px solid #929292; color: var(--ink); background: white; }
+  input, button { font: inherit; }
+  input { width: 100%; margin-bottom: .6rem; padding: .65rem .75rem; border: 1px solid #929292; color: var(--ink); background: white; }
   button { min-height: 44px; padding: .55rem .85rem; border: 1px solid #a9000e; background: #a9000e; color: white; font-weight: 700; cursor: pointer; }
   button:disabled { opacity: .65; cursor: wait; }
   button.secondary { background: white; color: #a9000e; }
