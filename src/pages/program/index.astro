@@ -48,6 +48,7 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
       <p class="eyebrow red">Kalendář</p>
       <h2 id="events-title">Jednorázové akce</h2>
       <p>Turnaje, výlety, klubová setkání a další mimořádné události.</p>
+      <a class="reservation-link" href={sitePath('rezervace/')}>Rezervace a platby <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </div>
 
     {clubEvents.length > 0 ? (
@@ -87,7 +88,8 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
   }
   .events { background: var(--soft); }
   .section-heading h2 { margin-bottom: 18px; font-size: clamp(36px, 4.4vw, 62px); line-height: 1.04; letter-spacing: -0.055em; }
-  .section-heading > p:last-child { max-width: 460px; color: var(--muted); font-size: 17px; }
+  .section-heading > p:not(.eyebrow) { max-width: 460px; color: var(--muted); font-size: 17px; }
+  .reservation-link { display: inline-flex; align-items: center; gap: .65rem; color: #a9000e; font-weight: 750; padding-block: .5rem; }
   .empty-state {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
