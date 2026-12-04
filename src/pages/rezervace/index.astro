@@ -15,28 +15,27 @@ import { sitePath } from '../../utils/urls';
     </a>
     <p id="reservation-status" role="status" tabindex="-1"></p>
     <button id="reload-event" type="button" class="secondary" hidden>Zkusit načíst přihlášku znovu</button>
+    <button id="retry-payment" type="button" class="secondary" hidden>Zkusit odeslat stejnou přihlášku znovu</button>
     <noscript><p>Pro vystavení QR platby zapněte JavaScript a obnovte stránku.</p></noscript>
     <form id="reservation-form" hidden>
       <fieldset id="reservation-fields">
         <label for="participant">Jméno registrujícího</label>
         <input id="participant" name="participant" type="text" maxlength="100" autocomplete="name" required />
-        <label id="phone-label" for="phone">Telefon</label>
-        <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="160" aria-describedby="contact-purpose" />
-        <label for="email">E-mail <span id="email-required" hidden>(povinný)</span></label>
-        <input id="email" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="contact-purpose" />
-        <p id="contact-purpose" class="field-help">Stačí vyplnit jeden kontakt pro domluvu účasti.</p>
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="contact-purpose" required />
+        <p id="contact-purpose" class="field-help">Na tuto adresu pošleme platební údaje a potvrzení účasti.</p>
         <label for="players">Počet hráčů</label>
         <input id="players" name="players" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-describedby="availability" required />
         <p id="availability" class="field-help" aria-live="polite" hidden></p>
         <p id="price" class="price" aria-live="polite"></p>
-        <p id="privacy" class="field-help" hidden>Jméno a e-mail použijeme k vyřízení přihlášky a potvrzení platby.{' '}
-          <a id="privacy-notice" href="">Informace o zpracování osobních údajů</a>
+        <p class="field-help">Jméno a e-mail použijeme k vyřízení přihlášky a potvrzení účasti.{' '}
+          <a id="privacy-notice" href={sitePath('ochrana-osobnich-udaju/prihlasky/')}>Informace o zpracování osobních údajů</a>
         </p>
       </fieldset>
-      <button id="issue" type="submit">Vystavit QR platbu</button>
+      <button id="issue" type="submit">Odeslat přihlášku</button>
     </form>
     <section id="payment" aria-labelledby="payment-title" hidden>
-      <h2 tabindex="-1" id="payment-title">QR platba vystavena</h2>
+      <h2 tabindex="-1" id="payment-title">Místo rezervováno</h2>
       <p id="payment-for"></p>
       <p><strong id="payment-status"></strong></p>
       <p id="payment-deadline" hidden></p>
@@ -59,22 +58,11 @@ import { sitePath } from '../../utils/urls';
         </dl>
       </div>
       <p id="payment-review">Stav platby potvrdí pořadatel po kontrole bankovního výpisu.</p>
+      <p id="payment-email" hidden>Platební údaje posíláme také e-mailem. Pokud zpráva nedorazí,
+        <a href={sitePath('kontakt/#vedeni')}>obraťte se na pořadatele</a>.
+      </p>
       <button id="new-payment" type="button" class="secondary">Vyplnit novou přihlášku</button>
     </section>
-    <section id="registration-history" aria-labelledby="history-title" hidden>
-      <h2 id="history-title">Vaše přihlášky v této záložce</h2>
-      <ul id="registration-list" role="list"></ul>
-      <button id="new-registration" type="button" class="secondary">Vyplnit novou přihlášku</button>
-    </section>
-    <template id="registration-entry">
-      <li>
-        <div>
-          <strong data-participant></strong>
-          <p data-summary></p>
-        </div>
-        <button type="button" class="secondary"></button>
-      </li>
-    </template>
   </div>
 </ContentLayout>
 
@@ -87,10 +75,10 @@ import { sitePath } from '../../utils/urls';
     requestId: string; eventId: string; participant: string; phone?: string; email?: string;
     players: number; amountHellers: number; unit: ReservationEvent['unit'];
   };
-  type StoredRegistration = RequestData & { confirmed?: true; vs?: string };
+  type StoredRegistration = RequestData & { confirmed?: true; contact?: string };
   type Payment = {
     eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string;
-    paymentDueAt?: string | null; status?: 'waiting' | 'paid';
+    paymentDueAt?: string | null; status?: 'waiting' | 'paid'; paymentEmailQueued?: boolean;
   };
 
   const root = document.querySelector<HTMLElement>('#reservation')!;
@@ -100,74 +88,64 @@ import { sitePath } from '../../utils/urls';
   const form = root.querySelector<HTMLFormElement>('#reservation-form')!;
   const fields = root.querySelector<HTMLFieldSetElement>('#reservation-fields')!;
   const participant = root.querySelector<HTMLInputElement>('#participant')!;
-  const phone = root.querySelector<HTMLInputElement>('#phone')!;
   const email = root.querySelector<HTMLInputElement>('#email')!;
-  const privacy = root.querySelector<HTMLElement>('#privacy')!;
   const privacyNotice = root.querySelector<HTMLAnchorElement>('#privacy-notice')!;
+  const defaultPrivacyNotice = privacyNotice.href;
   const players = root.querySelector<HTMLInputElement>('#players')!;
   const availability = root.querySelector<HTMLElement>('#availability')!;
   const issue = root.querySelector<HTMLButtonElement>('#issue')!;
-  const newRegistration = root.querySelector<HTMLButtonElement>('#new-registration')!;
-  const historySection = root.querySelector<HTMLElement>('#registration-history')!;
-  const registrationList = root.querySelector<HTMLUListElement>('#registration-list')!;
-  const entryTemplate = root.querySelector<HTMLTemplateElement>('#registration-entry')!;
   const retryEvent = root.querySelector<HTMLButtonElement>('#reload-event')!;
+  const retryPayment = root.querySelector<HTMLButtonElement>('#retry-payment')!;
   const paymentSection = root.querySelector<HTMLElement>('#payment')!;
   const newPayment = root.querySelector<HTMLButtonElement>('#new-payment')!;
-  const legacyStorageKey = 'sokol-reservation-v2';
-  const storageKey = `sokol-reservation-v3:${linkedEvent}`;
-  const registrations = readRegistrations();
+  const pendingStorageKey = `sokol-payment-pending:${linkedEvent}`;
+  let pendingRequest = readPendingRequest();
   let selectedEvent: ReservationEvent | undefined;
   let activePayment: Payment | undefined;
   let sending = false;
   let loadingEvent = false;
   let latestEventLoad = 0;
 
-  function readRegistrations(): Map<string, StoredRegistration> {
-    const records = new Map<string, StoredRegistration>();
-    if (!linkedEvent) return records;
+  function readPendingRequest(): RequestData | undefined {
+    if (!linkedEvent) return;
+    let pending: RequestData | undefined;
     try {
-      const saved = sessionStorage.getItem(storageKey);
-      const entries: ((StoredRegistration & { contact?: string }) | null)[] = saved !== null
-        ? JSON.parse(saved)
-        : [JSON.parse(sessionStorage.getItem(`${legacyStorageKey}:${linkedEvent}`)
-            ?? sessionStorage.getItem(legacyStorageKey) ?? 'null')];
-      for (const entry of entries) {
-        if (!entry?.requestId || entry.eventId !== linkedEvent || !entry.participant ||
-            !Number.isInteger(entry.players) || !Number.isInteger(entry.amountHellers)) continue;
-        const { contact, ...record } = entry;
-        if (!record.phone && !record.email && contact) {
-          if (contact.includes('@')) record.email = contact;
-          else record.phone = contact;
+      const read = (key: string) => {
+        try { return JSON.parse(sessionStorage.getItem(key) ?? 'null'); } catch { return null; }
+      };
+      const current = read(pendingStorageKey);
+      const historyKey = `sokol-reservation-v3:${linkedEvent}`;
+      const legacyKey = `sokol-reservation-v2:${linkedEvent}`;
+      const history = read(historyKey);
+      const legacy = read('sokol-reservation-v2');
+      const entries: (StoredRegistration | null)[] = [
+        current, ...(Array.isArray(history) ? history.reverse() : []), read(legacyKey), legacy,
+      ];
+      const record = entries.find(entry =>
+        entry?.eventId === linkedEvent && !entry.confirmed && entry.requestId && entry.participant &&
+        Number.isInteger(entry.players) && Number.isInteger(entry.amountHellers));
+      if (record) {
+        const { requestId, eventId, participant, players, amountHellers, unit, contact } = record;
+        const email = record.email ?? (contact?.includes('@') ? contact : undefined);
+        const phone = record.phone ?? (contact && !contact.includes('@') ? contact : undefined);
+        if (email || phone) {
+          pending = { requestId, eventId, participant, players, amountHellers, unit, email, phone };
+          sessionStorage.setItem(pendingStorageKey, JSON.stringify(pending));
         }
-        if (record.phone || record.email) records.set(record.requestId, record);
       }
-    } catch { /* Keep the page usable when storage is disabled or unreadable. */ }
-    return records;
+      sessionStorage.removeItem(historyKey);
+      sessionStorage.removeItem(legacyKey);
+      if (legacy?.eventId === linkedEvent) sessionStorage.removeItem('sokol-reservation-v2');
+    } catch { /* Storage is optional. */ }
+    return pending;
   }
 
-  function saveRegistrations() {
+  function setPendingRequest(request?: RequestData) {
+    pendingRequest = request;
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify([...registrations.values()]));
-    } catch { /* Keep the records in memory when storage is disabled. */ }
-    renderHistory();
-  }
-
-  function renderHistory() {
-    const rows = [...registrations.values()].reverse().map(registration => {
-      const row = entryTemplate.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
-      row.querySelector('[data-participant]')!.textContent = registration.participant;
-      const summary = [`Počet hráčů ${registration.players}`];
-      if (registration.vs) summary.push(`Variabilní symbol ${registration.vs}`);
-      row.querySelector('[data-summary]')!.textContent = summary.join(' · ');
-      const button = row.querySelector('button')!;
-      button.textContent = registration.confirmed ? 'Zobrazit QR platbu' : 'Zkusit vystavit stejnou platbu znovu';
-      button.setAttribute('aria-label', [button.textContent, registration.participant, ...summary].join(' · '));
-      button.addEventListener('click', () => void issuePayment(registration));
-      return row;
-    });
-    registrationList.replaceChildren(...rows);
-    historySection.hidden = !rows.length;
+      if (request) sessionStorage.setItem(pendingStorageKey, JSON.stringify(request));
+      else sessionStorage.removeItem(pendingStorageKey);
+    } catch { /* The same request can be retried on this page even without storage. */ }
   }
 
   function showPrice() {
@@ -183,24 +161,13 @@ import { sitePath } from '../../utils/urls';
   function updateForm() {
     const selected = selectedEvent;
     const remaining = selected?.remainingPlaces;
-    const requiresEmail = selected?.requiresEmail === true;
-    const noticeUrl = selected?.privacyNoticeUrl;
     players.max = String(Math.max(1, Math.min(999, remaining ?? 999)));
     availability.textContent = loadingEvent ? 'Ověřujeme volná místa…' : formatRemainingPlaces(remaining);
     availability.hidden = !availability.textContent;
-    email.required = requiresEmail;
-    phone.hidden = requiresEmail;
-    phone.disabled = requiresEmail;
-    root.querySelector<HTMLElement>('#phone-label')!.hidden = requiresEmail;
-    root.querySelector<HTMLElement>('#email-required')!.hidden = !requiresEmail;
-    root.querySelector<HTMLElement>('#contact-purpose')!.hidden = requiresEmail;
-    privacy.hidden = !requiresEmail || !noticeUrl;
-    if (noticeUrl) privacyNotice.href = noticeUrl;
-    issue.disabled = sending || !selected || loadingEvent || remaining === 0 || (requiresEmail && !noticeUrl);
+    privacyNotice.href = selected?.privacyNoticeUrl ?? defaultPrivacyNotice;
+    issue.disabled = sending || !!pendingRequest || !selected || loadingEvent || remaining === 0;
     fields.disabled = sending;
-    newRegistration.hidden = !form.hidden || !paymentSection.hidden;
-    newRegistration.disabled = sending || loadingEvent;
-    for (const button of registrationList.querySelectorAll('button')) button.disabled = sending || loadingEvent;
+    retryPayment.hidden = sending || !pendingRequest;
     showPrice();
   }
 
@@ -254,12 +221,13 @@ import { sitePath } from '../../utils/urls';
     showEventName(result.eventName);
     const paid = result.status === 'paid';
     const heading = root.querySelector<HTMLElement>('#payment-title')!;
-    heading.textContent = paid ? 'Platba potvrzena' : 'QR platba vystavena';
+    heading.textContent = paid ? 'Platba potvrzena' : 'Místo rezervováno';
     root.querySelector('#payment-for')!.textContent = `${result.eventName} · ${result.participant} · Počet hráčů ${result.players}`;
     root.querySelector('#payment-status')!.textContent = paid ? 'Uhrazeno' : 'Čeká na platbu';
     root.querySelector<HTMLElement>('#payment-instructions')!.hidden = paid;
     root.querySelector<HTMLElement>('#payment-details')!.hidden = paid;
     root.querySelector<HTMLElement>('#payment-review')!.hidden = paid;
+    root.querySelector<HTMLElement>('#payment-email')!.hidden = paid || !result.paymentEmailQueued;
     const deadline = root.querySelector<HTMLElement>('#payment-deadline')!;
     deadline.hidden = !result.paymentDueAt || paid;
     if (result.paymentDueAt) {
@@ -288,58 +256,48 @@ import { sitePath } from '../../utils/urls';
       participant.focus();
       return;
     }
-    const phoneValue = selected.requiresEmail ? '' : phone.value.trim();
     const emailValue = email.value.trim();
-    if (!emailValue && (selected.requiresEmail || !phoneValue)) {
-      status.textContent = selected.requiresEmail ? 'Zadejte e-mail.' : 'Zadejte telefon nebo e-mail.';
-      (selected.requiresEmail ? email : phone).focus();
+    if (!emailValue) {
+      status.textContent = 'Zadejte e-mail.';
+      email.focus();
       return;
     }
     void issuePayment({
       requestId: crypto.randomUUID(), eventId: selected.id, participant: name,
-      phone: phoneValue || undefined, email: emailValue || undefined,
+      email: emailValue,
       players: players.valueAsNumber, amountHellers: selected.amountHellers, unit: selected.unit,
     });
   });
 
-  async function issuePayment(attempt: StoredRegistration) {
+  async function issuePayment(attempt: RequestData) {
     if (sending || loadingEvent) return;
     sending = true;
     retryEvent.hidden = true;
     form.hidden = true;
     paymentSection.hidden = true;
     activePayment = undefined;
-    registrations.set(attempt.requestId, attempt);
-    saveRegistrations();
+    setPendingRequest(attempt);
     updateForm();
-    status.textContent = attempt.confirmed ? 'Načítáme platbu…' : 'Ukládáme platbu…';
+    status.textContent = 'Ukládáme přihlášku…';
     try {
-      const { confirmed: _confirmed, vs: _vs, ...request } = attempt;
       const response = await fetch(paymentsEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
+        body: JSON.stringify(attempt),
         signal: AbortSignal.timeout(12000),
       });
       if (response.status === 400 || response.status === 409) {
         const error = await response.json();
         const message = error.message || 'Zkontrolujte zadané údaje.';
-        if (attempt.confirmed) {
-          status.textContent = message;
-        } else {
-          registrations.delete(attempt.requestId);
-          saveRegistrations();
-          participant.value = attempt.participant;
-          phone.value = attempt.phone ?? '';
-          email.value = attempt.email ?? '';
-          players.value = String(attempt.players);
-          await loadEvent(message);
-        }
+        setPendingRequest();
+        participant.value = attempt.participant;
+        email.value = attempt.email ?? '';
+        players.value = String(attempt.players);
+        await loadEvent(message);
       } else if (response.ok) {
         const payment: Payment = await response.json();
+        setPendingRequest();
         displayPayment(payment);
-        registrations.set(attempt.requestId, { ...attempt, confirmed: true, vs: payment.vs });
-        saveRegistrations();
       } else {
         status.textContent = response.status === 429
           ? 'Je tu příliš mnoho požadavků. Počkejte chvíli a zkuste to znovu.'
@@ -368,11 +326,13 @@ import { sitePath } from '../../utils/urls';
     });
   });
   retryEvent.addEventListener('click', () => void loadEvent());
+  retryPayment.addEventListener('click', () => {
+    if (pendingRequest) void issuePayment(pendingRequest);
+  });
   players.addEventListener('input', showPrice);
   async function startNewRegistration() {
     activePayment = undefined;
     participant.value = '';
-    phone.value = '';
     email.value = '';
     players.value = '1';
     paymentSection.hidden = true;
@@ -380,11 +340,10 @@ import { sitePath } from '../../utils/urls';
     await loadEvent();
     if (!form.hidden) participant.focus();
   }
-  newRegistration.addEventListener('click', startNewRegistration);
   newPayment.addEventListener('click', startNewRegistration);
 
-  if (registrations.size) {
-    saveRegistrations();
+  if (pendingRequest) {
+    status.textContent = 'U předchozího odeslání chybí výsledek. Zkuste znovu odeslat stejnou přihlášku.';
     updateForm();
   } else {
     void loadEvent();
@@ -396,12 +355,8 @@ import { sitePath } from '../../utils/urls';
   .reservation-back { margin-bottom: 8px; }
   #reservation-status:empty { margin: 0; }
   [hidden] { display: none !important; }
-  form, #payment, #registration-history { padding: clamp(20px, 4vw, 40px); border: 1px solid var(--line); background: white; }
+  form, #payment { padding: clamp(20px, 4vw, 40px); border: 1px solid var(--line); background: white; }
   form { max-width: 40rem; }
-  form:not([hidden]) + #payment[hidden] + #registration-history, #payment:not([hidden]) + #registration-history { margin-top: 1rem; }
-  #registration-list { padding: 0; margin: 0; list-style: none; }
-  #registration-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 0; border-top: 1px solid var(--line); }
-  #registration-list p { margin: .25rem 0 0; }
   fieldset { display: grid; gap: .55rem; margin: 0; padding: 0; border: 0; }
   label, dt { font-weight: 720; }
   input, button { font: inherit; }
