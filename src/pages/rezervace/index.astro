@@ -17,8 +17,8 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
       <fieldset id="reservation-fields">
         <label for="event">Akce</label>
         <select id="event" required></select>
-        <label for="participant" id="participant-label">Jméno nebo název týmu</label>
-        <input id="participant" name="participant" type="text" maxlength="100" required />
+        <label for="participant">Jméno registrujícího</label>
+        <input id="participant" name="participant" type="text" maxlength="100" autocomplete="name" required />
         <label for="contact">Telefon nebo e-mail</label>
         <input id="contact" name="contact" type="text" maxlength="160" aria-describedby="contact-purpose" required />
         <p id="contact-purpose" class="field-help">Kontakt použije pořadatel pro domluvu účasti.</p>
@@ -98,7 +98,6 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
   function showPrice() {
     const event = events.get(eventField.value);
     const unit = event?.unit === 'team' ? 'za tým' : 'za osobu';
-    root.querySelector('#participant-label')!.textContent = event?.unit === 'team' ? 'Název týmu' : 'Jméno nebo název týmu';
     const count = players.valueAsNumber;
     const total = event && players.validity.valid ? event.amountHellers * (event.unit === 'person' ? count : 1) : undefined;
     root.querySelector('#price')!.textContent = event
@@ -166,7 +165,7 @@ const api = import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.t
       const selected = events.get(eventField.value);
       const name = participant.value.trim();
       if (!selected || !name) {
-        status.textContent = 'Vyplňte jméno nebo název týmu.';
+        status.textContent = 'Vyplňte jméno registrujícího.';
         participant.focus();
         return;
       }
