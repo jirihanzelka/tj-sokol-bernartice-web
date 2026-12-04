@@ -1,0 +1,40 @@
+---
+interface Props {
+  title: string;
+  id?: string;
+}
+
+const { title, id } = Astro.props;
+---
+
+<li class="info-row" id={id}>
+  <div class="info-copy">
+    <h2 class="compact-row-title">{title}</h2>
+    <slot />
+  </div>
+  {Astro.slots.has('actions') && <div class="info-actions"><slot name="actions" /></div>}
+</li>
+
+<style>
+  .info-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 24px;
+    padding-block: 14px;
+    scroll-margin-top: 88px;
+  }
+
+  .info-copy { overflow-wrap: anywhere; }
+  .info-copy :global(p) { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+  .info-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+
+  @media (max-width: 640px) {
+    .info-row { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
