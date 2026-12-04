@@ -1,0 +1,62 @@
+---
+import { site } from '../../data/site';
+import ContentLayout from '../../layouts/ContentLayout.astro';
+import { sitePath } from '../../utils/urls';
+---
+
+<ContentLayout
+  title="Jak zpracováváme údaje z přihlášky"
+  description="Informace o zpracování osobních údajů z přihlášky na volejbalový turnaj TJ Sokol."
+>
+  <div class="notice">
+    <h2>Kdo údaje zpracovává</h2>
+    <p>
+      Správcem je {site.name}, spolek, IČO {site.registrationNumber}, se sídlem
+      {site.registeredOffice.street}, {site.registeredOffice.city}. Se žádostí se můžete obrátit na
+      <a href={sitePath('kontakt/#vedeni')}>vedení spolku</a>.
+    </p>
+
+    <h2>K čemu údaje používáme</h2>
+    <p>
+      Jméno a e-mail používáme k vyřízení přihlášky a potvrzení platby. Počet hráčů potřebujeme k rezervaci míst a výpočtu
+      startovného. K přihlášce vedeme částku, variabilní symbol a stav, abychom ji mohli spárovat s úhradou.
+      V evidenci také zaznamenáváme odeslání potvrzení účasti. Bez jména, e-mailu a počtu hráčů nelze online přihlášku odeslat.
+    </p>
+    <p>
+      Údaje zpracováváme kvůli sjednání a zajištění účasti na turnaji podle čl. 6 odst. 1 písm. b) GDPR.
+      Údaje potřebné ke splnění účetních povinností zpracováváme podle čl. 6 odst. 1 písm. c) GDPR.
+    </p>
+
+    <h2>Kdo má k údajům přístup</h2>
+    <p>
+      Přihlášky vyřizují pověřené osoby spolku. Banky zpracovávají údaje potřebné k převodu. Potvrzení účasti posíláme
+      ručně prostřednictvím služby <a href="https://o-seznam.cz/pravni-informace/ochrana-udaju/email/">Email.cz společnosti Seznam.cz, a. s.</a>
+      Úhradu a případné storno posuzuje pořadatel ručně.
+    </p>
+    <p>
+      Seznam.cz ve svých zásadách uvádí, že při spolupráci s partnery mimo EU používá smluvní záruky včetně
+      standardních smluvních doložek. Podrobnosti jsou v jeho
+      <a href="https://o-seznam.cz/pravni-informace/ochrana-udaju/">zásadách ochrany osobních údajů</a>.
+    </p>
+
+    <h2>Jak dlouho údaje uchováváme</h2>
+    <p>
+      Jméno a e-mail mažeme z provozní evidence do 30 dnů po turnaji. Účetní doklady uchováváme po dobu stanovenou
+      příslušnými předpisy. V zabezpečených zálohách mohou údaje zůstat do jejich pravidelné obměny, obvykle přibližně
+      měsíc od vytvoření kopie. Poslední záloha může zůstat déle, dokud ji nenahradí novější.
+    </p>
+
+    <h2>Jaká máte práva</h2>
+    <p>
+      Podle podmínek GDPR můžete požádat o přístup k údajům, jejich opravu, výmaz, omezení zpracování nebo
+      přenositelnost. Stížnost můžete podat u <a href="https://uoou.gov.cz/">Úřadu pro ochranu osobních údajů</a>.
+    </p>
+  </div>
+</ContentLayout>
+
+<style>
+  .notice { max-width: 74ch; padding: clamp(32px, 6vw, 72px) 24px; margin-inline: auto; }
+  .notice h2 { margin: 1.65em 0 .45em; font-size: clamp(1.25rem, 3vw, 1.65rem); }
+  .notice h2:first-child { margin-top: 0; }
+  .notice p { margin: 0 0 .8em; }
+</style>
