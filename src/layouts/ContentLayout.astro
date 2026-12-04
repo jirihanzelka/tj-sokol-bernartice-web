@@ -9,12 +9,18 @@ interface Props {
   eyebrow?: string;
   activeNav?: NavigationId;
   noindex?: boolean;
+  compactIntro?: boolean;
 }
 
-const { title, description, eyebrow, activeNav, noindex = false } = Astro.props;
+const { title, description, eyebrow, activeNav, noindex = false, compactIntro = false } = Astro.props;
 ---
 
 <BaseLayout title={title} description={description} activeNav={activeNav} noindex={noindex}>
-  <PageIntro title={title} description={description} eyebrow={eyebrow} />
+  <PageIntro
+    title={title}
+    description={compactIntro ? undefined : description}
+    eyebrow={compactIntro ? undefined : eyebrow}
+    compact={compactIntro}
+  />
   <slot />
 </BaseLayout>

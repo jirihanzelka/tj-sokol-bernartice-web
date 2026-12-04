@@ -8,127 +8,74 @@ interface Props {
 }
 
 const { section } = Astro.props;
+const titleId = `section-${section.slug}`;
 const sectionActivities = regularActivities.filter((activity) => activity.sectionSlug === section.slug);
-const audiences = [
-  ...new Set(sectionActivities.flatMap((activity) => activity.audience ? [activity.audience] : [])),
-];
+const audiences = [...new Set(sectionActivities.flatMap((activity) => activity.audience ? [activity.audience] : []))];
 const venues = [...new Set(sectionActivities.map((activity) => activity.venue))];
-const schedule = sectionActivities
-  .map((activity) => {
-    const time = `${activity.day} ${activity.time}`;
-    return sectionActivities.length > 1 ? `${activity.name}: ${time}` : time;
-  })
-  .join(' · ');
-
+const schedule = sectionActivities.map((activity) => {
+  const time = `${activity.day} ${activity.time}`;
+  return sectionActivities.length > 1 ? `${activity.name} ${time}` : time;
+}).join(' · ');
 const facts = [
-  {
-    label: 'Pro koho',
-    value: (section.audience ?? audiences.join(' · ')) || 'Skupiny doplňujeme',
-  },
-  { label: 'Kdy', value: schedule || 'Rozvrh doplňujeme' },
-  { label: 'Kde', value: (section.venue ?? venues.join(' · ')) || 'Místo doplňujeme' },
-];
+  { label: 'Pro koho', value: section.audience ?? audiences.join(' · ') },
+  { label: 'Kdy', value: schedule },
+  { label: 'Kde', value: section.venue ?? venues.join(' · ') },
+].filter((fact) => fact.value);
 ---
 
-<a class="section-card" href={sitePath(`oddily/${section.slug}/`)}>
-  <span class="section-number">{section.number}</span>
-  <div class="section-copy">
-    <span class="section-name">{section.name}</span>
-    <span class="section-summary">{section.summary}</span>
-    <dl class="section-facts">
-      {facts.map((fact) => (
-        <div>
-          <dt>{fact.label}</dt>
-          <dd>{fact.value}</dd>
-        </div>
-      ))}
-    </dl>
-  </div>
-  <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-</a>
+<li>
+  <a class="section-row" href={sitePath(`oddily/${section.slug}/`)} aria-labelledby={titleId}>
+    <div class="section-copy">
+      <h2 class="compact-row-title" id={titleId}>{section.name}</h2>
+      {section.showSummaryInOverview !== false && <p class="section-summary">{section.summary}</p>}
+      {facts.length > 0 && (
+        <dl class="section-facts">
+          {facts.map((fact) => (
+            <div>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+    <span class="compact-link" aria-hidden="true">Podrobnosti <i class="ph ph-arrow-right"></i></span>
+  </a>
+</li>
 
 <style>
-  .section-card {
+  .section-row {
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    min-height: 138px;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 20px;
-    padding: 24px 0;
-    border-top: 1px solid var(--line);
+    column-gap: 20px;
+    padding-block: 14px;
     text-decoration: none;
   }
 
-  .section-card:last-child { border-bottom: 1px solid var(--line); }
+  .section-row:hover h2,
+  .section-row:focus-visible h2 { color: var(--action-color); }
 
-  .section-number {
-    align-self: start;
-    padding-top: 9px;
-    color: var(--red);
+  .section-copy { overflow-wrap: anywhere; }
+
+  .section-summary, .section-facts {
+    margin: 4px 0 0;
+    color: var(--muted);
     font-size: 14px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .section-copy { display: grid; gap: 7px; }
-
-  .section-name {
-    font-size: clamp(25px, 2.5vw, 38px);
-    font-weight: 740;
-    line-height: 1.08;
-    letter-spacing: -0.045em;
-  }
-
-  .section-summary {
-    max-width: 610px;
-    color: var(--muted, #616161);
-    font-size: 16px;
   }
 
   .section-facts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px 24px;
-    margin: 18px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
   }
-
   .section-facts div { min-width: 0; }
+  .section-facts dt, .section-facts dd { display: inline; }
+  .section-facts dt { font-weight: 720; }
+  .section-facts dd { margin: 0 0 0 4px; }
 
-  .section-facts dt {
-    margin-bottom: 3px;
-    color: var(--red);
-    font-size: 11px;
-    font-weight: 720;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  .section-facts dd {
-    margin: 0;
-    color: var(--muted, #616161);
-    font-size: 13px;
-    line-height: 1.35;
-  }
-
-  .section-card > i {
-    color: var(--red);
-    font-size: 27px;
-    transition: transform 160ms ease;
-  }
-
-  .section-card:hover > i,
-  .section-card:focus-visible > i { transform: translate(5px, -5px); }
-
-  @media (max-width: 620px) {
-    .section-card {
-      grid-template-columns: 34px minmax(0, 1fr) auto;
-      min-height: 116px;
-      gap: 12px;
-    }
-
-    .section-summary { font-size: 14px; }
-    .section-facts { grid-template-columns: 1fr; gap: 8px; }
-    .section-facts dt,
-    .section-facts dd { display: inline; }
-    .section-facts dt::after { content: ': '; }
+  @media (max-width: 520px) {
+    .section-row { column-gap: 12px; }
+    .section-row > .compact-link { font-size: 13px; }
   }
 </style>

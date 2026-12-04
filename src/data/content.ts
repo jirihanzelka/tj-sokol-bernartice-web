@@ -24,6 +24,7 @@ export type ClubSection = {
   name: string;
   shortName?: string;
   summary: string;
+  showSummaryInOverview?: boolean;
   audience?: string;
   venue?: string;
   contact?: {
@@ -53,6 +54,7 @@ export const clubSections: ClubSection[] = [
     number: '02',
     name: 'Volejbal',
     summary: 'Volejbal patří mezi sportovní činnosti TJ.',
+    showSummaryInOverview: false,
   },
   {
     slug: 'florbal',
@@ -72,6 +74,7 @@ export const clubSections: ClubSection[] = [
     number: '05',
     name: 'Turistika',
     summary: 'Turistika patří mezi aktivity TJ.',
+    showSummaryInOverview: false,
   },
   {
     slug: 'aspv',

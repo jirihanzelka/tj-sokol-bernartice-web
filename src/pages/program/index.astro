@@ -10,86 +10,77 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
 <ContentLayout
   title="Rozvrh a akce"
   description="Pravidelné sportovní aktivity a jednorázové akce TJ Sokol Bernartice nad Odrou na jednom místě."
-  eyebrow="Co se děje"
   activeNav="program"
+  compactIntro
 >
-  <section class="program-section" aria-labelledby="schedule-title">
-    <div class="section-heading">
-      <p class="eyebrow red">Každý týden</p>
-      <h2 id="schedule-title">Pravidelné aktivity</h2>
-      <p>Tréninky, cvičení a další pravidelná setkání oddílů.</p>
-    </div>
-
-    {regularActivities.length > 0 ? (
-      <div class="item-list">
-        {regularActivities.map((activity) => (
-          <article class="activity">
-            <p class="date"><strong>{activity.day}</strong><span>{activity.time}</span></p>
-            <div>
-              <p class="item-label">{sectionNames.get(activity.sectionSlug) ?? 'Oddíl'}</p>
-              <h3>{activity.name}</h3>
-              {activity.audience && <p>{activity.audience}</p>}
-              <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i>{activity.venue}</p>
-            </div>
-            <a href={sitePath(activity.path ?? `oddily/${activity.sectionSlug}/`)} aria-label={`Podrobnosti: ${activity.name}`}><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
-          </article>
-        ))}
-      </div>
-    ) : (
-      <div class="empty-state">
-        <i class="ph ph-clock" aria-hidden="true"></i>
-        <div><h3>Rozvrh doplňujeme.</h3><p>Potvrzené dny a časy aktivit zde zveřejníme.</p></div>
-      </div>
-    )}
-  </section>
-
-  <section class="program-section events" aria-labelledby="events-title">
-    <div class="section-heading">
-      <p class="eyebrow red">Kalendář</p>
-      <h2 id="events-title">Jednorázové akce</h2>
-      <p>Turnaje, výlety, klubová setkání a další mimořádné události.</p>
-      <a class="reservation-link" href={sitePath('rezervace/')}>Rezervace a platby <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-    </div>
-
-    <div>
+  <div class="program compact-content">
+    <section aria-labelledby="events-title">
+      <header class="program-heading">
+        <h2 id="events-title">Jednorázové akce</h2>
+        <a class="compact-link" href={sitePath('rezervace/')}>Rezervace a platby <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+      </header>
       <div id="calendar-registrations" class="item-list" aria-live="polite"></div>
-      <p id="calendar-status" role="status" hidden></p>
+      <p class="program-note" id="calendar-status" role="status" hidden></p>
+      <noscript><p class="program-note">Online přehled akcí vyžaduje JavaScript.</p></noscript>
       <template id="calendar-event-template">
-        <article class="event">
+        <article>
           <time class="date"><strong></strong><span></span></time>
           <div>
-            <h3></h3>
-            <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i><span data-venue></span></p>
-            <p data-fee hidden></p>
-            <p data-availability></p>
+            <h3 class="compact-row-title"></h3>
+            <p class="meta">
+              <span class="venue"><i class="ph ph-map-pin" aria-hidden="true"></i><span data-venue></span></span>
+              <span data-fee hidden></span>
+              <span data-availability></span>
+            </p>
           </div>
-          <a class="calendar-registration" hidden>Přihlásit se</a>
+          <a class="compact-link calendar-registration" hidden>Přihlásit se <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
         </article>
       </template>
-      {clubEvents.length > 0 && <div class="item-list">
+      {clubEvents.length > 0 && <div class="item-list" id="calendar-club-events">
         {clubEvents.map((event) => (
-          <article class="event">
+          <article>
             <p class="date"><strong>{event.date}</strong>{event.time && <span>{event.time}</span>}</p>
             <div>
-              <h3>{event.name}</h3>
-              {event.summary && <p>{event.summary}</p>}
-              {event.venue && <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i>{event.venue}</p>}
+              <h3 class="compact-row-title">{event.name}</h3>
+              {event.venue && <p class="meta"><span class="venue"><i class="ph ph-map-pin" aria-hidden="true"></i>{event.venue}</span></p>}
+              {event.summary && <p class="item-description">{event.summary}</p>}
             </div>
-            {event.path && <a href={sitePath(event.path)} aria-label={`Podrobnosti: ${event.name}`}><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>}
+            {event.path && <a class="compact-link" href={sitePath(event.path)} aria-label={`Podrobnosti: ${event.name}`}>Podrobnosti <i class="ph ph-arrow-right" aria-hidden="true"></i></a>}
           </article>
         ))}
       </div>}
-      {clubEvents.length === 0 && <div class="empty-state" id="calendar-empty" hidden>
-        <i class="ph ph-calendar-dots" aria-hidden="true"></i>
-        <div><h3>Žádná potvrzená akce tu zatím není.</h3><p>Nové termíny přidáme, jakmile budou domluvené.</p></div>
-      </div>}
-    </div>
-  </section>
+    </section>
 
-  <aside class="program-help" aria-labelledby="program-help-title">
-    <div><p class="eyebrow">Chcete začít sportovat?</p><h2 id="program-help-title">Najděte si svůj oddíl.</h2></div>
-    <a href={sitePath('oddily/')}>Prohlédnout oddíly<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-  </aside>
+    <section aria-labelledby="schedule-title">
+      <header class="program-heading">
+        <h2 id="schedule-title">Pravidelné aktivity</h2>
+        <a class="compact-link" href={sitePath('oddily/')}>Prohlédnout oddíly <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+      </header>
+      {regularActivities.length > 0 ? (
+        <div class="item-list">
+          {regularActivities.map((activity) => {
+            const sectionName = sectionNames.get(activity.sectionSlug);
+            return (
+              <article>
+                <p class="date"><strong>{activity.day}</strong><span>{activity.time}</span></p>
+                <div>
+                  <h3 class="compact-row-title">{activity.name}</h3>
+                  <p class="meta">
+                    {sectionName && sectionName !== activity.name && <span>{sectionName}</span>}
+                    {activity.audience && <span>{activity.audience}</span>}
+                    <span class="venue"><i class="ph ph-map-pin" aria-hidden="true"></i>{activity.venue}</span>
+                  </p>
+                </div>
+                <a class="compact-link" href={sitePath(activity.path ?? `oddily/${activity.sectionSlug}/`)} aria-label={`Podrobnosti: ${activity.name}`}>Podrobnosti <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="program-note">Rozvrh pravidelných aktivit doplňujeme.</p>
+      )}
+    </section>
+  </div>
 </ContentLayout>
 
 <script>
@@ -99,7 +90,7 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
   const list = document.querySelector<HTMLElement>('#calendar-registrations')!;
   const template = document.querySelector<HTMLTemplateElement>('#calendar-event-template')!;
   const status = document.querySelector<HTMLElement>('#calendar-status')!;
-  const empty = document.querySelector<HTMLElement>('#calendar-empty');
+  const hasStaticEvents = document.getElementById('calendar-club-events') !== null;
   let loading = false;
 
   async function loadCalendar() {
@@ -134,12 +125,11 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
         }
         return row;
       }));
-      if (empty) empty.hidden = items.length > 0;
-      status.hidden = true;
+      status.textContent = 'Zatím nejsou vypsané žádné jednorázové akce.';
+      status.hidden = hasStaticEvents || items.length > 0;
     } catch {
       list.replaceChildren();
-      if (empty) empty.hidden = true;
-      status.textContent = 'Dostupnost akcí se nepodařilo načíst.';
+      status.textContent = 'Online přehled akcí se nepodařilo načíst.';
       status.hidden = false;
     } finally {
       loading = false;
@@ -148,73 +138,80 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
 
   window.addEventListener('pageshow', event => { if (event.persisted) void loadCalendar(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void loadCalendar(); });
+  if (!hasStaticEvents) {
+    status.textContent = 'Načítáme jednorázové akce…';
+    status.hidden = false;
+  }
   void loadCalendar();
 </script>
 
 <style>
-  .program-section {
+  .program {
     display: grid;
-    grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.28fr);
-    gap: clamp(48px, 8vw, 120px);
-    padding: clamp(72px, 8vw, 112px) clamp(30px, 7.8vw, 120px);
+    gap: clamp(28px, 4vw, 48px);
   }
-  .events { background: var(--soft); }
-  .section-heading h2 { margin-bottom: 18px; font-size: clamp(36px, 4.4vw, 62px); line-height: 1.04; letter-spacing: -0.055em; }
-  .section-heading > p:not(.eyebrow) { max-width: 460px; color: var(--muted); font-size: 17px; }
-  .reservation-link { display: inline-flex; align-items: center; gap: .65rem; color: #a9000e; font-weight: 750; padding-block: .5rem; }
-  .empty-state {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    min-height: 190px;
-    align-content: center;
-    align-items: start;
-    gap: 24px;
-    padding: clamp(28px, 4vw, 48px);
-    border: 1px solid var(--line);
-    background: #fff;
-  }
-  .empty-state > i { color: var(--red); font-size: 38px; }
-  .empty-state h3 { margin: 2px 0 8px; font-size: clamp(22px, 2.5vw, 30px); letter-spacing: -0.04em; }
-  .empty-state p { margin: 0; color: var(--muted); }
-  .item-list { border-top: 1px solid var(--line); }
-  .item-list article { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); }
-  .date { margin: 0; color: var(--red); }
-  .date strong,
-  .date span { display: block; }
-  .date strong { font-weight: 720; }
-  .item-list h3 { margin: 0 0 5px; font-size: 23px; line-height: 1.2; letter-spacing: -0.035em; }
-  .item-list article > div > p:not(.item-label, .meta) { color: var(--muted); }
-  .item-label { margin-bottom: 3px; color: var(--red); font-size: 12px; font-weight: 720; text-transform: uppercase; letter-spacing: 0.08em; }
-  .meta { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--muted); }
-  .meta i,
-  .item-list article > a { color: var(--red); }
-  .item-list article > a { font-size: 25px; }
-  #calendar-registrations:empty { display: none; }
-  .empty-state[hidden], .calendar-registration[hidden] { display: none; }
-  .item-list article > .calendar-registration { font-size: 1rem; font-weight: 720; white-space: nowrap; }
-  .program-help {
+
+  .program-heading {
     display: flex;
-    min-height: 260px;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 40px;
-    padding: clamp(56px, 7vw, 84px) clamp(30px, 7.8vw, 120px);
-    color: #fff;
-    background: var(--ink);
+    gap: 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
   }
-  .program-help h2 { margin: 0; font-size: clamp(34px, 4vw, 56px); line-height: 1.04; letter-spacing: -0.055em; }
-  .program-help a { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--red); font-weight: 700; text-decoration: none; }
-  @media (max-width: 820px) {
-    .program-section { grid-template-columns: 1fr; }
-    .program-help { align-items: flex-start; flex-direction: column; }
+
+  .program-heading h2 {
+    margin: 0;
+    font-size: clamp(24px, 2.6vw, 34px);
+    line-height: 1.15;
+    letter-spacing: -0.045em;
   }
+
+  #schedule-title { scroll-margin-top: 88px; }
+
+  .meta > span:empty { display: none; }
+
+  .program-note {
+    margin: 0;
+    padding-block: 14px;
+    color: var(--muted);
+  }
+
+  .item-list article {
+    display: grid;
+    grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 24px;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  .item-list article > .compact-link { align-self: center; }
+
+  .date { margin: 0; font-variant-numeric: tabular-nums; }
+  .date strong, .date span { display: block; }
+  .date strong { color: var(--action-color); font-weight: 750; }
+  .date span { color: var(--muted); font-size: 14px; }
+
+  .meta, .item-description {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+  .venue { display: inline-flex; align-items: baseline; gap: 4px; }
+  .venue i { flex: 0 0 auto; }
+
   @media (max-width: 640px) {
-    .item-list article { grid-template-columns: 1fr; gap: 10px; }
-    .item-list article > a { justify-self: start; }
-  }
-  @media (max-width: 520px) {
-    .program-section,
-    .program-help { padding-inline: 20px; }
-    .empty-state { grid-template-columns: 1fr; }
+    .item-list article {
+      grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr);
+      column-gap: 14px;
+    }
+
+    .date strong { font-size: 14px; }
+    .item-list article > .compact-link { grid-column: 2; }
   }
 </style>

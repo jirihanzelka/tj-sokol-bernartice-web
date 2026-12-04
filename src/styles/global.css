@@ -9,6 +9,12 @@
     --soft: #f5f5f3;
     --muted: #5d5d5d;
     --site-width: 1200px;
+    --content-gutter: clamp(30px, 7.8vw, 120px);
+    --action-color: #a9000e;
+  }
+
+  @media (max-width: 520px) {
+    :root { --content-gutter: 20px; }
   }
 
   * { box-sizing: border-box; }
@@ -38,6 +44,39 @@
     margin-inline: auto;
     background: #fff;
   }
+
+  .compact-content { padding: clamp(24px, 4vw, 48px) var(--content-gutter); }
+
+  .compact-list {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .compact-list > li { border-bottom: 1px solid var(--line); }
+
+  .compact-row-title {
+    margin: 0;
+    font-size: clamp(18px, 1.7vw, 22px);
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+  }
+
+  .compact-link {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 44px;
+    align-items: center;
+    gap: 6px;
+    color: var(--action-color);
+    font-size: 14px;
+    font-weight: 750;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .compact-link[hidden] { display: none; }
 
   .skip-link {
     position: fixed;
@@ -373,8 +412,7 @@
   }
 
   .section-heading h2,
-  .club-strip h2,
-  footer h2 {
+  .club-strip h2 {
     margin-bottom: 20px;
     font-size: clamp(38px, 4.2vw, 58px);
     line-height: 1.03;
@@ -452,22 +490,6 @@
     margin: 0;
     color: rgba(255, 255, 255, 0.86);
     font-size: 19px;
-  }
-
-  footer {
-    display: grid;
-    grid-template-columns: 1fr;
-    align-items: end;
-    gap: 40px;
-    padding: 80px clamp(30px, 5vw, 64px) 44px;
-  }
-
-  footer > p {
-    grid-column: 1 / -1;
-    margin: 50px 0 0;
-    padding-top: 24px;
-    border-top: 1px solid var(--line);
-    color: #747474;
   }
 
   :focus-visible {
@@ -596,7 +618,6 @@
     }
 
     .place-list span { text-align: left; }
-    footer { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 520px) {
@@ -628,8 +649,7 @@
     .text-link { margin-left: 66px; }
 
     .content-section,
-    .club-strip,
-    footer { padding-inline: 20px; }
+    .club-strip { padding-inline: 20px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -643,16 +663,4 @@
   .mobile-menu a[aria-current='page'] {
     color: var(--red);
     font-weight: 680;
-  }
-
-  .footer-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px 32px;
-  }
-
-  .footer-links a {
-    color: var(--red);
-    font-weight: 680;
-    text-underline-offset: 5px;
   }
