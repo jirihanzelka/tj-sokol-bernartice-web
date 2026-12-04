@@ -35,7 +35,8 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
     <section id="payment" aria-labelledby="payment-title" hidden>
       <h2 tabindex="-1" id="payment-title">QR platba vystavena</h2>
       <p id="payment-for"></p>
-      <p><strong id="payment-status"></strong> <span id="payment-deadline" hidden></span></p>
+      <p><strong id="payment-status"></strong></p>
+      <p id="payment-deadline" hidden></p>
       <p id="payment-instructions">Načtěte kód v mobilním bankovnictví nebo použijte údaje níže.</p>
       <div class="payment-layout" id="payment-details">
         <div class="qr">
@@ -211,7 +212,7 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
     deadline.hidden = !result.paymentDueAt || paid;
     if (result.paymentDueAt) {
       const due = new Date(result.paymentDueAt);
-      deadline.textContent = `· Uhradit do ${pragueDate.format(due)} v ${pragueTime.format(due)}`;
+      deadline.textContent = `Zaplaťte prosím co nejdříve. Platba musí být připsána do ${pragueDate.format(due)} v ${pragueTime.format(due)}, jinak může pořadatel místo uvolnit.`;
     }
     root.querySelector('#payment-amount')!.textContent = money.format(result.amountHellers / 100);
     root.querySelector('#payment-account')!.textContent = result.account;
