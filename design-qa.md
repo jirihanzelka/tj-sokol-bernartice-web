@@ -2,14 +2,14 @@
 
 ## Evidence
 
-- Zdrojový vizuál homepage, desktop: `/Users/jirka/Development/tj-sokol-bernartice-web/implementation-desktop.jpg` (1426 × 1014 px).
-- Zdrojový vizuál homepage, mobil: `/Users/jirka/Development/tj-sokol-bernartice-web/implementation-mobile.jpg` (416 × 901 px; původní zachycený mobilní stav).
-- Zdrojová stránka historie: `/Users/jirka/Development/tj-sokol-bernartice-web/docs/original-site/screenshots/03-history.jpg`.
-- Implementace homepage, desktop: `/Users/jirka/Development/tj-sokol-bernartice-web/design-qa-home-desktop.jpg` (1425 × 1004 px).
-- Implementace homepage, mobil: `/Users/jirka/Development/tj-sokol-bernartice-web/design-qa-home-mobile.jpg` (390 × 818 px).
-- Implementace historie, desktop: `/Users/jirka/Development/tj-sokol-bernartice-web/design-qa-history-desktop.jpg` (1425 × 1004 px).
-- Implementace historie, mobil: `/Users/jirka/Development/tj-sokol-bernartice-web/design-qa-history-mobile.jpg` (390 × 818 px).
-- Otevřené mobilní menu: `/Users/jirka/Development/tj-sokol-bernartice-web/design-qa-menu-mobile.jpg`.
+- Zdrojový vizuál homepage, desktop: [implementation-desktop.jpg](implementation-desktop.jpg) (1426 × 1014 px).
+- Zdrojový vizuál homepage, mobil: [implementation-mobile.jpg](implementation-mobile.jpg) (416 × 901 px; původní zachycený mobilní stav).
+- Zdrojová stránka historie: [03-history.jpg](docs/original-site/screenshots/03-history.jpg).
+- Implementace homepage, desktop: [design-qa-home-desktop.jpg](design-qa-home-desktop.jpg) (1425 × 1004 px).
+- Implementace homepage, mobil: [design-qa-home-mobile.jpg](design-qa-home-mobile.jpg) (390 × 818 px).
+- Implementace historie, desktop: [design-qa-history-desktop.jpg](design-qa-history-desktop.jpg) (1425 × 1004 px).
+- Implementace historie, mobil: [design-qa-history-mobile.jpg](design-qa-history-mobile.jpg) (390 × 818 px).
+- Otevřené mobilní menu: [design-qa-menu-mobile.jpg](design-qa-menu-mobile.jpg).
 - Prohlížeč: Codex in-app browser proti `http://127.0.0.1:4321/tj-sokol-bernartice-web/`.
 
 Homepage screenshoty zachycují stav před následným dočasným vyřazením Kontaktů; aktuální navigace bez Kontaktů byla znovu ověřena v živém lokálním náhledu.
