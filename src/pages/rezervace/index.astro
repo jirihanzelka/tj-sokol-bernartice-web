@@ -27,7 +27,7 @@ import { sitePath } from '../../utils/urls';
         <div id="capacity-fields"><label for="players">Počet hráčů</label>
         <input id="players" name="players" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-describedby="availability" required />
         </div>
-        <section id="tables-section" hidden aria-labelledby="tables-title"><h2 id="tables-title">Vyberte místa u stolů</h2><p>Počet míst zadejte u jednotlivých stolů.</p><div class="plan-scroll" tabindex="0" aria-label="Plánek sálu"><div id="table-plan" class="table-plan" aria-hidden="true"></div></div><div id="table-inputs"></div><p id="table-summary" aria-live="polite"></p></section>
+        <section id="tables-section" hidden aria-labelledby="tables-title"><h2 id="tables-title">Vyberte místa u stolů</h2><p>Počet míst zadejte u jednotlivých stolů.</p><div class="plan-scroll" tabindex="0" aria-label="Plánek sálu"><div id="table-plan" class="table-plan" aria-hidden="true"></div></div><div id="table-inputs"></div><p id="table-summary" aria-live="polite"></p><p id="table-limit" role="status" hidden>V jedné přihlášce lze rezervovat nejvýše 999 míst.</p></section>
         <p id="availability" class="field-help" aria-live="polite" hidden></p>
         <p id="price" class="price" aria-live="polite"></p>
         <p class="field-help">Jméno a e-mail použijeme k vyřízení přihlášky a potvrzení účasti.{' '}
@@ -155,26 +155,68 @@ import { sitePath } from '../../utils/urls';
     } catch { /* The same request can be retried on this page even without storage. */ }
   }
 
-  function selections() {
-    return Array.from(tableInputs.querySelectorAll<HTMLInputElement>('input')).map(input => ({ tableId: input.dataset.tableId!, places: input.valueAsNumber || 0 })).filter(item => item.places > 0);
+  type TableSelection = { tableId: string; places: number };
+  type TableConflict = { tableId: string; remainingPlaces: number };
+
+  function selections(): TableSelection[] {
+    return Array.from(tableInputs.querySelectorAll<HTMLInputElement>('input'))
+      .map(input => ({ tableId: input.dataset.tableId!, places: input.valueAsNumber || 0 }))
+      .filter(item => item.places > 0);
   }
-  function renderPlan(plan: TablePlan, previous: { tableId: string; places: number }[] = []) {
-    tablePlan = plan; planElement.replaceChildren(); tableInputs.replaceChildren();
-    const width = Math.max(1, ...plan.layout.areas.map(a => a.column + a.columns - 1));
-    const height = Math.max(1, ...plan.layout.areas.map(a => a.row + a.rows - 1));
+
+  function renderPlan(plan: TablePlan, previous: TableSelection[] = [], conflicts: TableConflict[] = []) {
+    tablePlan = plan;
+    planElement.replaceChildren();
+    tableInputs.replaceChildren();
+    const width = Math.max(1, ...plan.layout.areas.map(area => area.column + area.columns - 1));
+    const height = Math.max(1, ...plan.layout.areas.map(area => area.row + area.rows - 1));
     planElement.style.gridTemplateColumns = `repeat(${width}, 70px)`;
     planElement.style.gridTemplateRows = `repeat(${height}, 70px)`;
-    const add = (className: string, row: number, column: number, text: string, rows = 1, columns = 1) => {
-      const el = document.createElement('div'); el.className = className; el.style.gridArea = `${row} / ${column} / span ${rows} / span ${columns}`; el.textContent = text; planElement.append(el);
-    };
-    plan.layout.areas.forEach(a => add('hall-area', a.row, a.column, '', a.rows, a.columns));
-    plan.layout.labels.forEach(l => add('hall-label', l.row, l.column, l.text));
-    plan.tables.forEach((t, i) => {
-      add('hall-table', t.row, t.column, t.label);
-      const wrapper = document.createElement('div'); wrapper.className = 'table-choice';
-      const label = document.createElement('label'); label.htmlFor = `table-${i}`; label.textContent = `Stůl ${t.label} — volných ${t.remainingPlaces} z ${t.capacity}`;
-      const input = document.createElement('input'); input.type = 'number'; input.id = `table-${i}`; input.dataset.tableId = t.id; input.min = '0'; input.max = String(t.remainingPlaces); input.step = '1'; input.value = String(previous.find(p => p.tableId === t.id)?.places ?? 0); input.disabled = t.remainingPlaces === 0 && input.value === '0';
-      input.addEventListener('input', showPrice); wrapper.append(label, input); tableInputs.append(wrapper);
+
+    function addToPlan(className: string, row: number, column: number, text: string, rows = 1, columns = 1) {
+      const element = document.createElement('div');
+      element.className = className;
+      element.style.gridArea = `${row} / ${column} / span ${rows} / span ${columns}`;
+      element.textContent = text;
+      planElement.append(element);
+    }
+
+    plan.layout.areas.forEach(area => addToPlan('hall-area', area.row, area.column, '', area.rows, area.columns));
+    plan.layout.labels.forEach(label => addToPlan('hall-label', label.row, label.column, label.text));
+    plan.tables.forEach((table, index) => {
+      const conflict = conflicts.find(item => item.tableId === table.id);
+      const remaining = conflict?.remainingPlaces ?? table.remainingPlaces;
+      addToPlan('hall-table', table.row, table.column, table.label);
+      const wrapper = document.createElement('div');
+      wrapper.className = 'table-choice';
+      const label = document.createElement('label');
+      label.htmlFor = `table-${index}`;
+      label.textContent = `Stůl ${table.label} — volných ${remaining} z ${table.capacity}`;
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.id = `table-${index}`;
+      input.dataset.tableId = table.id;
+      input.min = '0';
+      input.max = String(remaining);
+      input.step = '1';
+      input.value = String(previous.find(item => item.tableId === table.id)?.places ?? 0);
+      input.disabled = remaining === 0 && input.value === '0';
+      wrapper.append(label, input);
+      if (conflict) {
+        const explanation = document.createElement('p');
+        explanation.id = `table-conflict-${index}`;
+        explanation.className = 'table-conflict';
+        explanation.textContent = `Dostupnost se změnila. Volných míst u tohoto stolu: ${remaining}. Upravte počet.`;
+        input.setAttribute('aria-describedby', explanation.id);
+        input.setAttribute('aria-invalid', 'true');
+        input.addEventListener('input', () => {
+          if (input.validity.valid) input.removeAttribute('aria-invalid');
+          else input.setAttribute('aria-invalid', 'true');
+        });
+        wrapper.append(explanation);
+      }
+      input.addEventListener('input', showPrice);
+      tableInputs.append(wrapper);
     });
     showPrice();
   }
@@ -185,6 +227,7 @@ import { sitePath } from '../../utils/urls';
     const chosen = selections();
     const count = isTables ? chosen.reduce((sum, item) => sum + item.places, 0) : players.valueAsNumber;
     const summary = root.querySelector<HTMLElement>('#table-summary')!;
+    root.querySelector<HTMLElement>('#table-limit')!.hidden = !isTables || count <= 999;
     summary.textContent = isTables && chosen.length ? `Vybráno: ${chosen.map(item => `${tablePlan?.tables.find(t => t.id === item.tableId)?.label}: ${item.places}`).join(', ')} · celkem ${count} míst` : '';
     const total = event && (isTables || players.validity.valid) ? event.amountHellers * (event.unit === 'person' ? count : 1) : undefined;
     root.querySelector('#price')!.textContent = event
@@ -207,7 +250,7 @@ import { sitePath } from '../../utils/urls';
     showPrice();
   }
 
-  async function loadEvent(message = '') {
+  async function loadEvent(message = '', conflicts: TableConflict[] = []) {
     if (!linkedEvent) {
       status.textContent = 'Přihlášku otevřete odkazem Přihlásit se u konkrétní akce v programu.';
       return;
@@ -236,7 +279,7 @@ import { sitePath } from '../../utils/urls';
         const plan = await fetchTablePlan(selectedEvent.id);
         if (loadId !== latestEventLoad) return;
         if (!plan.registrationOpen) { form.hidden = true; status.textContent = 'Přihlášky na vybranou akci nejsou otevřené.'; retryEvent.hidden = false; return; }
-        renderPlan(plan, previous);
+        renderPlan(plan, previous, conflicts);
       }
       form.hidden = false;
       status.textContent = message;
@@ -307,6 +350,11 @@ import { sitePath } from '../../utils/urls';
     }
     const selectedTables = selected.reservationType === 'tables' ? selections() : undefined;
     if (selectedTables && !selectedTables.length) { status.textContent = 'Vyberte alespoň jedno místo u stolu.'; tableInputs.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus(); return; }
+    if (selectedTables && selectedTables.reduce((sum, item) => sum + item.places, 0) > 999) {
+      status.textContent = 'V jedné přihlášce lze rezervovat nejvýše 999 míst.';
+      status.focus();
+      return;
+    }
     void issuePayment({
       requestId: crypto.randomUUID(), eventId: selected.id, participant: name,
       email: emailValue,
@@ -341,7 +389,10 @@ import { sitePath } from '../../utils/urls';
         if (attempt.tableSelections && !tableInputs.children.length) {
           try { renderPlan(await fetchTablePlan(attempt.eventId), attempt.tableSelections); } catch { /* loadEvent reports the error */ }
         }
-        await loadEvent(message);
+        const conflicts: TableConflict[] = error.code === 'table_capacity' && Array.isArray(error.tables)
+          ? error.tables.filter((table: TableConflict) => typeof table.tableId === 'string' && Number.isInteger(table.remainingPlaces) && table.remainingPlaces >= 0)
+          : [];
+        await loadEvent(message, conflicts);
       } else if (response.ok) {
         const payment: Payment = await response.json();
         setPendingRequest();
@@ -406,9 +457,12 @@ import { sitePath } from '../../utils/urls';
   .table-plan :global(.hall-area) { background: #f1eee8; border: 1px solid #aaa; }
   .table-plan :global(.hall-label), .table-plan :global(.hall-table) { z-index: 1; align-self: center; justify-self: center; text-align: center; overflow-wrap: anywhere; max-width: 68px; max-height: 68px; overflow: hidden; font-size: .75rem; }
   .table-plan :global(.hall-table) { border: 1px solid #a9000e; background: white; border-radius: 50%; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
-  .table-choice { display: flex; align-items: center; gap: 1rem; margin-bottom: .5rem; }
-  .table-choice :global(label) { flex: 1; }
-  .table-choice :global(input) { width: 5rem; margin: 0; }
+  :global(.table-choice) { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .75rem; }
+  :global(.table-choice label) { flex: 1 1 12rem; }
+  :global(.table-choice input) { width: 5rem; margin: 0; }
+  :global(.table-conflict) { flex-basis: 100%; margin: 0; color: #a9000e; font-weight: 700; }
+  :global(.table-choice input[aria-invalid="true"]) { border: 2px solid #a9000e; }
+  .plan-scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .reservation-back { margin-bottom: 8px; }
   #reservation-status:empty { margin: 0; }
   [hidden] { display: none !important; }
