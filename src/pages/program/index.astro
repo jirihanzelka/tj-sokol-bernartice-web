@@ -110,7 +110,8 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
         row.querySelector('[data-venue]')!.textContent = event.venue!;
         if (event.showFee) {
           const fee = row.querySelector<HTMLElement>('[data-fee]')!;
-          fee.textContent = `Startovné ${reservationMoney.format(event.amountHellers / 100)} ${event.unit === 'team' ? 'za tým' : 'za osobu'}`;
+          const feeLabel = event.reservationType === 'tables' ? 'Vstupné' : 'Startovné';
+          fee.textContent = `${feeLabel} ${reservationMoney.format(event.amountHellers / 100)} ${event.unit === 'team' ? 'za tým' : 'za osobu'}`;
           fee.hidden = false;
         }
         const places = formatRemainingPlaces(event.remainingPlaces);
