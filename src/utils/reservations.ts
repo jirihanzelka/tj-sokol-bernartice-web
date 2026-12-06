@@ -1,5 +1,6 @@
 export type ReservationEvent = {
   id: string;
+  reservationType?: 'capacity' | 'tables';
   name: string;
   amountHellers: number;
   unit: 'team' | 'person';
@@ -35,4 +36,15 @@ export function formatRemainingPlaces(remaining: number | null | undefined): str
   if (remaining === 0) return 'Obsazeno';
   if (remaining === 1) return 'Zbývá 1 místo.';
   return remaining <= 4 ? `Zbývají ${remaining} místa.` : `Zbývá ${remaining} míst.`;
+}
+
+export type TablePlan = {
+  registrationOpen: boolean;
+  layout: { areas: { row: number; column: number; rows: number; columns: number }[]; labels: { row: number; column: number; text: string }[] };
+  tables: { id: string; label: string; row: number; column: number; capacity: number; remainingPlaces: number }[];
+};
+export async function fetchTablePlan(eventId: string): Promise<TablePlan> {
+  const response = await fetch(`${api}/api/v1/events/${encodeURIComponent(eventId)}/tables`, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error('Plánek se nepodařilo načíst.');
+  return response.json();
 }

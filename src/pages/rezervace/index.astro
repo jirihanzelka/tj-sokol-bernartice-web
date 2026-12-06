@@ -24,8 +24,10 @@ import { sitePath } from '../../utils/urls';
         <label for="email">E-mail</label>
         <input id="email" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="contact-purpose" required />
         <p id="contact-purpose" class="field-help">Na tuto adresu pošleme platební údaje a potvrzení účasti.</p>
-        <label for="players">Počet hráčů</label>
+        <div id="capacity-fields"><label for="players">Počet hráčů</label>
         <input id="players" name="players" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" aria-describedby="availability" required />
+        </div>
+        <section id="tables-section" hidden aria-labelledby="tables-title"><h2 id="tables-title">Vyberte místa u stolů</h2><p>Počet míst zadejte u jednotlivých stolů.</p><div class="plan-scroll" tabindex="0" aria-label="Plánek sálu"><div id="table-plan" class="table-plan" aria-hidden="true"></div></div><div id="table-inputs"></div><p id="table-summary" aria-live="polite"></p></section>
         <p id="availability" class="field-help" aria-live="polite" hidden></p>
         <p id="price" class="price" aria-live="polite"></p>
         <p class="field-help">Jméno a e-mail použijeme k vyřízení přihlášky a potvrzení účasti.{' '}
@@ -68,17 +70,17 @@ import { sitePath } from '../../utils/urls';
 
 <script>
   import { site } from '../../data/site';
-  import { fetchReservationEvents, formatRemainingPlaces, paymentsEndpoint, pragueDate, pragueTime,
-    reservationMoney as money, type ReservationEvent } from '../../utils/reservations';
+  import { fetchReservationEvents, fetchTablePlan, formatRemainingPlaces, paymentsEndpoint, pragueDate, pragueTime,
+    reservationMoney as money, type ReservationEvent, type TablePlan } from '../../utils/reservations';
 
   type RequestData = {
     requestId: string; eventId: string; participant: string; phone?: string; email?: string;
-    players: number; amountHellers: number; unit: ReservationEvent['unit'];
+    players: number; amountHellers: number; unit: ReservationEvent['unit']; tableSelections?: { tableId: string; places: number }[];
   };
   type StoredRegistration = RequestData & { confirmed?: true; contact?: string };
   type Payment = {
     eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string;
-    paymentDueAt?: string | null; status?: 'waiting' | 'paid'; paymentEmailQueued?: boolean;
+    tableSelections?: { tableId: string; label: string; places: number }[]; paymentDueAt?: string | null; status?: 'waiting' | 'paid'; paymentEmailQueued?: boolean;
   };
 
   const root = document.querySelector<HTMLElement>('#reservation')!;
@@ -102,6 +104,11 @@ import { sitePath } from '../../utils/urls';
   let pendingRequest = readPendingRequest();
   let selectedEvent: ReservationEvent | undefined;
   let activePayment: Payment | undefined;
+  let tablePlan: TablePlan | undefined;
+  const tableSection = root.querySelector<HTMLElement>('#tables-section')!;
+  const tableInputs = root.querySelector<HTMLElement>('#table-inputs')!;
+  const planElement = root.querySelector<HTMLElement>('#table-plan')!;
+  const capacityFields = root.querySelector<HTMLElement>('#capacity-fields')!;
   let sending = false;
   let loadingEvent = false;
   let latestEventLoad = 0;
@@ -125,11 +132,11 @@ import { sitePath } from '../../utils/urls';
         entry?.eventId === linkedEvent && !entry.confirmed && entry.requestId && entry.participant &&
         Number.isInteger(entry.players) && Number.isInteger(entry.amountHellers));
       if (record) {
-        const { requestId, eventId, participant, players, amountHellers, unit, contact } = record;
+        const { requestId, eventId, participant, players, amountHellers, unit, contact, tableSelections } = record;
         const email = record.email ?? (contact?.includes('@') ? contact : undefined);
         const phone = record.phone ?? (contact && !contact.includes('@') ? contact : undefined);
         if (email || phone) {
-          pending = { requestId, eventId, participant, players, amountHellers, unit, email, phone };
+          pending = { requestId, eventId, participant, players, amountHellers, unit, email, phone, tableSelections };
           sessionStorage.setItem(pendingStorageKey, JSON.stringify(pending));
         }
       }
@@ -148,11 +155,38 @@ import { sitePath } from '../../utils/urls';
     } catch { /* The same request can be retried on this page even without storage. */ }
   }
 
+  function selections() {
+    return Array.from(tableInputs.querySelectorAll<HTMLInputElement>('input')).map(input => ({ tableId: input.dataset.tableId!, places: input.valueAsNumber || 0 })).filter(item => item.places > 0);
+  }
+  function renderPlan(plan: TablePlan, previous: { tableId: string; places: number }[] = []) {
+    tablePlan = plan; planElement.replaceChildren(); tableInputs.replaceChildren();
+    const width = Math.max(1, ...plan.layout.areas.map(a => a.column + a.columns - 1));
+    const height = Math.max(1, ...plan.layout.areas.map(a => a.row + a.rows - 1));
+    planElement.style.gridTemplateColumns = `repeat(${width}, 70px)`;
+    planElement.style.gridTemplateRows = `repeat(${height}, 70px)`;
+    const add = (className: string, row: number, column: number, text: string, rows = 1, columns = 1) => {
+      const el = document.createElement('div'); el.className = className; el.style.gridArea = `${row} / ${column} / span ${rows} / span ${columns}`; el.textContent = text; planElement.append(el);
+    };
+    plan.layout.areas.forEach(a => add('hall-area', a.row, a.column, '', a.rows, a.columns));
+    plan.layout.labels.forEach(l => add('hall-label', l.row, l.column, l.text));
+    plan.tables.forEach((t, i) => {
+      add('hall-table', t.row, t.column, t.label);
+      const wrapper = document.createElement('div'); wrapper.className = 'table-choice';
+      const label = document.createElement('label'); label.htmlFor = `table-${i}`; label.textContent = `Stůl ${t.label} — volných ${t.remainingPlaces} z ${t.capacity}`;
+      const input = document.createElement('input'); input.type = 'number'; input.id = `table-${i}`; input.dataset.tableId = t.id; input.min = '0'; input.max = String(t.remainingPlaces); input.step = '1'; input.value = String(previous.find(p => p.tableId === t.id)?.places ?? 0); input.disabled = t.remainingPlaces === 0 && input.value === '0';
+      input.addEventListener('input', showPrice); wrapper.append(label, input); tableInputs.append(wrapper);
+    });
+    showPrice();
+  }
   function showPrice() {
     const event = selectedEvent;
     const unit = event?.unit === 'team' ? 'za tým' : 'za osobu';
-    const count = players.valueAsNumber;
-    const total = event && players.validity.valid ? event.amountHellers * (event.unit === 'person' ? count : 1) : undefined;
+    const isTables = event?.reservationType === 'tables';
+    const chosen = selections();
+    const count = isTables ? chosen.reduce((sum, item) => sum + item.places, 0) : players.valueAsNumber;
+    const summary = root.querySelector<HTMLElement>('#table-summary')!;
+    summary.textContent = isTables && chosen.length ? `Vybráno: ${chosen.map(item => `${tablePlan?.tables.find(t => t.id === item.tableId)?.label}: ${item.places}`).join(', ')} · celkem ${count} míst` : '';
+    const total = event && (isTables || players.validity.valid) ? event.amountHellers * (event.unit === 'person' ? count : 1) : undefined;
     root.querySelector('#price')!.textContent = event
       ? `${money.format(event.amountHellers / 100)} ${unit}${total === undefined ? '' : ` · celkem ${money.format(total / 100)}`}`
       : '';
@@ -161,6 +195,8 @@ import { sitePath } from '../../utils/urls';
   function updateForm() {
     const selected = selectedEvent;
     const remaining = selected?.remainingPlaces;
+    const isTables = selected?.reservationType === 'tables';
+    tableSection.hidden = !isTables; capacityFields.hidden = !!isTables; players.required = !isTables; players.disabled = !!isTables;
     players.max = String(Math.max(1, Math.min(999, remaining ?? 999)));
     availability.textContent = loadingEvent ? 'Ověřujeme volná místa…' : formatRemainingPlaces(remaining);
     availability.hidden = !availability.textContent;
@@ -195,6 +231,13 @@ import { sitePath } from '../../utils/urls';
         retryEvent.hidden = false;
         return;
       }
+      if (selectedEvent.reservationType === 'tables') {
+        const previous = selections();
+        const plan = await fetchTablePlan(selectedEvent.id);
+        if (loadId !== latestEventLoad) return;
+        if (!plan.registrationOpen) { form.hidden = true; status.textContent = 'Přihlášky na vybranou akci nejsou otevřené.'; retryEvent.hidden = false; return; }
+        renderPlan(plan, previous);
+      }
       form.hidden = false;
       status.textContent = message;
     } catch {
@@ -222,7 +265,7 @@ import { sitePath } from '../../utils/urls';
     const paid = result.status === 'paid';
     const heading = root.querySelector<HTMLElement>('#payment-title')!;
     heading.textContent = paid ? 'Platba potvrzena' : 'Místo rezervováno';
-    root.querySelector('#payment-for')!.textContent = `${result.eventName} · ${result.participant} · Počet hráčů ${result.players}`;
+    root.querySelector('#payment-for')!.textContent = `${result.eventName} · ${result.participant} · Počet osob ${result.players}${result.tableSelections?.length ? ' · ' + result.tableSelections.map(t => `Stůl ${t.label}: ${t.places}`).join(', ') : ''}`;
     root.querySelector('#payment-status')!.textContent = paid ? 'Uhrazeno' : 'Čeká na platbu';
     root.querySelector<HTMLElement>('#payment-instructions')!.hidden = paid;
     root.querySelector<HTMLElement>('#payment-details')!.hidden = paid;
@@ -262,10 +305,12 @@ import { sitePath } from '../../utils/urls';
       email.focus();
       return;
     }
+    const selectedTables = selected.reservationType === 'tables' ? selections() : undefined;
+    if (selectedTables && !selectedTables.length) { status.textContent = 'Vyberte alespoň jedno místo u stolu.'; tableInputs.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus(); return; }
     void issuePayment({
       requestId: crypto.randomUUID(), eventId: selected.id, participant: name,
       email: emailValue,
-      players: players.valueAsNumber, amountHellers: selected.amountHellers, unit: selected.unit,
+      tableSelections: selectedTables, players: selectedTables ? selectedTables.reduce((sum, item) => sum + item.places, 0) : players.valueAsNumber, amountHellers: selected.amountHellers, unit: selected.unit,
     });
   });
 
@@ -288,11 +333,14 @@ import { sitePath } from '../../utils/urls';
       });
       if (response.status === 400 || response.status === 409) {
         const error = await response.json();
-        const message = error.message || 'Zkontrolujte zadané údaje.';
+        const message = error.code === 'price_changed' ? 'Cena se změnila. Zkontrolujte novou cenu a znovu odešlete přihlášku.' : error.code === 'table_capacity' ? 'Dostupnost stolů se změnila. Zkontrolujte počty míst a znovu odešlete přihlášku.' : error.message || 'Zkontrolujte zadané údaje.';
         setPendingRequest();
         participant.value = attempt.participant;
         email.value = attempt.email ?? '';
         players.value = String(attempt.players);
+        if (attempt.tableSelections && !tableInputs.children.length) {
+          try { renderPlan(await fetchTablePlan(attempt.eventId), attempt.tableSelections); } catch { /* loadEvent reports the error */ }
+        }
         await loadEvent(message);
       } else if (response.ok) {
         const payment: Payment = await response.json();
@@ -335,6 +383,7 @@ import { sitePath } from '../../utils/urls';
     participant.value = '';
     email.value = '';
     players.value = '1';
+    tableInputs.replaceChildren();
     paymentSection.hidden = true;
     form.hidden = true;
     await loadEvent();
@@ -352,6 +401,14 @@ import { sitePath } from '../../utils/urls';
 
 <style>
   .reservation { padding: clamp(16px, 3vw, 36px) var(--content-gutter) clamp(24px, 4vw, 48px); background: var(--soft); }
+  .plan-scroll { overflow: auto; max-width: 100%; margin-bottom: 1rem; border: 1px solid var(--line); }
+  .table-plan { display: grid; width: max-content; position: relative; }
+  .table-plan :global(.hall-area) { background: #f1eee8; border: 1px solid #aaa; }
+  .table-plan :global(.hall-label), .table-plan :global(.hall-table) { z-index: 1; align-self: center; justify-self: center; text-align: center; overflow-wrap: anywhere; max-width: 68px; max-height: 68px; overflow: hidden; font-size: .75rem; }
+  .table-plan :global(.hall-table) { border: 1px solid #a9000e; background: white; border-radius: 50%; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .table-choice { display: flex; align-items: center; gap: 1rem; margin-bottom: .5rem; }
+  .table-choice :global(label) { flex: 1; }
+  .table-choice :global(input) { width: 5rem; margin: 0; }
   .reservation-back { margin-bottom: 8px; }
   #reservation-status:empty { margin: 0; }
   [hidden] { display: none !important; }
