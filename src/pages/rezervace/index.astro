@@ -30,11 +30,12 @@ import { sitePath } from '../../utils/urls';
               <div class="map-header">
                 <div>
                   <h2 id="tables-title" tabindex="-1">Vyberte místa</h2>
-                  <p>Klikněte na stůl a zvolte počet míst.</p>
+                  <p>Klikněte na stůl a zvolte počet míst. Údaj 4/6 znamená 4 volná místa ze 6.</p>
                 </div>
                 <div class="map-tools">
                   <ul class="plan-legend" aria-label="Legenda plánku">
                     <li><span class="swatch available" aria-hidden="true"></span> Volný</li>
+                    <li><span class="swatch partial" aria-hidden="true"></span> Částečně obsazený</li>
                     <li><span class="swatch selected" aria-hidden="true"></span> Vybraný</li>
                     <li><span class="swatch occupied" aria-hidden="true"></span> Obsazený</li>
                   </ul>
@@ -515,6 +516,8 @@ import { sitePath } from '../../utils/urls';
     --reservation-panel: #fdfaf7;
     --reservation-line: #dfd6ce;
     --table-available: #edf2db;
+    --table-partial: #fff0c8;
+    --table-partial-border: #986821;
     --table-occupied: #e9e4e0;
     --table-ink: #253219;
     background: var(--reservation-bg);
@@ -551,6 +554,7 @@ import { sitePath } from '../../utils/urls';
   .plan-legend li { display: flex; align-items: center; gap: .28rem; white-space: nowrap; }
   .swatch { display: inline-block; width: .9rem; height: .9rem; border-radius: .23rem; border: 1px solid; }
   .swatch.available { background: var(--table-available); border-color: #70864b; }
+  .swatch.partial { background: var(--table-partial); border-color: var(--table-partial-border); }
   .swatch.selected { background: var(--action-color); border-color: var(--action-color); }
   .swatch.occupied { background: var(--table-occupied); border-color: #a59c93; }
   .reservation button.view-toggle {
@@ -571,18 +575,22 @@ import { sitePath } from '../../utils/urls';
   .table-plan :global(.hall-label) { z-index: 1; pointer-events: none; justify-self: center; align-self: center; text-align: center; font-weight: 720; font-size: clamp(.66rem, 2cqw, 1.1rem); width: max-content; max-width: min(24cqw, 12rem); overflow-wrap: anywhere; }
   .table-plan :global(.hall-stage) { justify-self: stretch; width: auto; max-width: none; margin-inline: .1rem; background: #e7ded6; border: 1px solid #aa9786; border-radius: 0 0 .2rem .2rem; }
   .reservation :global(button.hall-table) {
-    display: inline-flex; position: relative; z-index: 2; align-items: center; justify-content: center; gap: .2rem;
+    display: inline-flex; flex-direction: column; position: relative; z-index: 2; align-items: center; justify-content: center; gap: .1rem;
     align-self: center; justify-self: center; width: min(3.9rem, calc(var(--pin-span) / var(--columns)));
     min-width: 22px; min-height: 24px; height: clamp(24px, 6cqw, 42px); padding: 0 .12rem;
     border: 1px solid #70864b; border-radius: .38rem; background: var(--table-available);
     color: var(--table-ink); line-height: 1; font-size: clamp(.66rem, 2.1cqw, 1.05rem);
   }
-  .reservation :global(.pin-number) { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+  .reservation :global(.pin-number), .reservation :global(.pin-capacity) { max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+  .reservation :global(.pin-capacity) { font-size: clamp(.52rem, 1.65cqw, .72rem); font-variant-numeric: tabular-nums; }
   .reservation :global(.hall-table[aria-pressed=false][aria-disabled=false] i),
   .reservation :global(.list-table[aria-pressed=false] i) { display: none; }
+  .reservation :global(.hall-table[data-occupancy=partial][aria-pressed=false]) {
+    background: var(--table-partial); color: #59400e; border-color: var(--table-partial-border);
+  }
   .reservation :global(.hall-table[aria-pressed=true]) { background: var(--action-color); color: #fff; border-color: var(--action-color); }
   .reservation :global(.hall-table[aria-disabled=true]) { background: var(--table-occupied); color: #625851; border-color: #a59c93; cursor: default; }
-  .reservation :global(.hall-table:is([aria-pressed=true], [aria-disabled=true]) i) { font-size: .75em; }
+  .reservation :global(.hall-table:is([aria-pressed=true], [aria-disabled=true]) i) { position: absolute; top: .1rem; right: .15rem; font-size: .75em; }
   .reservation :global(.hall-table:focus-visible) { z-index: 3; }
   .table-list { margin: .4rem 0 0; padding: 0; list-style: none; }
   .reservation :global(.list-table) {

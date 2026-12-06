@@ -163,7 +163,10 @@ export function createTablePicker(root: HTMLElement, onChange: () => void) {
       const availability = remaining ? `Volná místa: ${remaining} z ${table.capacity}` : 'Obsazeno';
       const accessibleName = [name, room, availability].filter(Boolean).join(', ');
       const pin = button('hall-table', accessibleName);
-      pin.append(element('span', 'pin-number', table.label), icon(remaining ? 'check' : 'lock-simple'));
+      pin.dataset.occupancy = remaining === 0 ? 'full' : remaining < table.capacity ? 'partial' : 'empty';
+      const capacity = element('span', 'pin-capacity', `${remaining}/${table.capacity}`);
+      capacity.setAttribute('aria-hidden', 'true');
+      pin.append(element('span', 'pin-number', table.label), capacity, icon(remaining ? 'check' : 'lock-simple'));
       pin.title = accessibleName;
       layout.place(pin, table.row, table.column);
 
