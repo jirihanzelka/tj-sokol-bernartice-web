@@ -164,6 +164,10 @@ import { sitePath } from '../../utils/urls';
       .filter(item => item.places > 0);
   }
 
+  function tableLabel(label: string) {
+    return label.toLocaleLowerCase('cs-CZ').startsWith('stůl ') ? label : `Stůl ${label}`;
+  }
+
   function renderPlan(plan: TablePlan, previous: TableSelection[] = [], conflicts: TableConflict[] = []) {
     tablePlan = plan;
     planElement.replaceChildren();
@@ -191,7 +195,7 @@ import { sitePath } from '../../utils/urls';
       wrapper.className = 'table-choice';
       const label = document.createElement('label');
       label.htmlFor = `table-${index}`;
-      label.textContent = `Stůl ${table.label} — volných ${remaining} z ${table.capacity}`;
+      label.textContent = `${tableLabel(table.label)} — volných ${remaining} z ${table.capacity}`;
       const input = document.createElement('input');
       input.type = 'number';
       input.id = `table-${index}`;
@@ -250,7 +254,7 @@ import { sitePath } from '../../utils/urls';
     showPrice();
   }
 
-  async function loadEvent(message = '', conflicts: TableConflict[] = []) {
+  async function loadEvent(message = '', conflicts: TableConflict[] = [], previous = selections()) {
     if (!linkedEvent) {
       status.textContent = 'Přihlášku otevřete odkazem Přihlásit se u konkrétní akce v programu.';
       return;
@@ -275,7 +279,6 @@ import { sitePath } from '../../utils/urls';
         return;
       }
       if (selectedEvent.reservationType === 'tables') {
-        const previous = selections();
         const plan = await fetchTablePlan(selectedEvent.id);
         if (loadId !== latestEventLoad) return;
         if (!plan.registrationOpen) { form.hidden = true; status.textContent = 'Přihlášky na vybranou akci nejsou otevřené.'; retryEvent.hidden = false; return; }
@@ -308,7 +311,7 @@ import { sitePath } from '../../utils/urls';
     const paid = result.status === 'paid';
     const heading = root.querySelector<HTMLElement>('#payment-title')!;
     heading.textContent = paid ? 'Platba potvrzena' : 'Místo rezervováno';
-    root.querySelector('#payment-for')!.textContent = `${result.eventName} · ${result.participant} · Počet osob ${result.players}${result.tableSelections?.length ? ' · ' + result.tableSelections.map(t => `Stůl ${t.label}: ${t.places}`).join(', ') : ''}`;
+    root.querySelector('#payment-for')!.textContent = `${result.eventName} · ${result.participant} · Počet osob ${result.players}${result.tableSelections?.length ? ' · ' + result.tableSelections.map(t => `${tableLabel(t.label)}: ${t.places}`).join(', ') : ''}`;
     root.querySelector('#payment-status')!.textContent = paid ? 'Uhrazeno' : 'Čeká na platbu';
     root.querySelector<HTMLElement>('#payment-instructions')!.hidden = paid;
     root.querySelector<HTMLElement>('#payment-details')!.hidden = paid;
@@ -349,8 +352,13 @@ import { sitePath } from '../../utils/urls';
       return;
     }
     const selectedTables = selected.reservationType === 'tables' ? selections() : undefined;
-    if (selectedTables && !selectedTables.length) { status.textContent = 'Vyberte alespoň jedno místo u stolu.'; tableInputs.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus(); return; }
-    if (selectedTables && selectedTables.reduce((sum, item) => sum + item.places, 0) > 999) {
+    const count = selectedTables?.reduce((sum, item) => sum + item.places, 0) ?? players.valueAsNumber;
+    if (selectedTables && count === 0) {
+      status.textContent = 'Vyberte alespoň jedno místo u stolu.';
+      tableInputs.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus();
+      return;
+    }
+    if (selectedTables && count > 999) {
       status.textContent = 'V jedné přihlášce lze rezervovat nejvýše 999 míst.';
       status.focus();
       return;
@@ -358,7 +366,10 @@ import { sitePath } from '../../utils/urls';
     void issuePayment({
       requestId: crypto.randomUUID(), eventId: selected.id, participant: name,
       email: emailValue,
-      tableSelections: selectedTables, players: selectedTables ? selectedTables.reduce((sum, item) => sum + item.places, 0) : players.valueAsNumber, amountHellers: selected.amountHellers, unit: selected.unit,
+      tableSelections: selectedTables,
+      players: count,
+      amountHellers: selected.amountHellers,
+      unit: selected.unit,
     });
   });
 
@@ -386,13 +397,10 @@ import { sitePath } from '../../utils/urls';
         participant.value = attempt.participant;
         email.value = attempt.email ?? '';
         players.value = String(attempt.players);
-        if (attempt.tableSelections && !tableInputs.children.length) {
-          try { renderPlan(await fetchTablePlan(attempt.eventId), attempt.tableSelections); } catch { /* loadEvent reports the error */ }
-        }
         const conflicts: TableConflict[] = error.code === 'table_capacity' && Array.isArray(error.tables)
           ? error.tables.filter((table: TableConflict) => typeof table.tableId === 'string' && Number.isInteger(table.remainingPlaces) && table.remainingPlaces >= 0)
           : [];
-        await loadEvent(message, conflicts);
+        await loadEvent(message, conflicts, attempt.tableSelections);
       } else if (response.ok) {
         const payment: Payment = await response.json();
         setPendingRequest();
