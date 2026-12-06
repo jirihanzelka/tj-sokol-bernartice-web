@@ -31,7 +31,7 @@ import { sitePath } from '../../utils/urls';
         <p id="availability" class="field-help" aria-live="polite" hidden></p>
         <p id="price" class="price" aria-live="polite"></p>
         <p class="field-help">Jméno a e-mail použijeme k vyřízení přihlášky a potvrzení účasti.{' '}
-          <a id="privacy-notice" href={sitePath('ochrana-osobnich-udaju/prihlasky/')}>Informace o zpracování osobních údajů</a>
+          <a href={sitePath('ochrana-osobnich-udaju/prihlasky/')}>Informace o zpracování osobních údajů</a>
         </p>
       </fieldset>
       <button id="issue" type="submit">Odeslat přihlášku</button>
@@ -91,8 +91,6 @@ import { sitePath } from '../../utils/urls';
   const fields = root.querySelector<HTMLFieldSetElement>('#reservation-fields')!;
   const participant = root.querySelector<HTMLInputElement>('#participant')!;
   const email = root.querySelector<HTMLInputElement>('#email')!;
-  const privacyNotice = root.querySelector<HTMLAnchorElement>('#privacy-notice')!;
-  const defaultPrivacyNotice = privacyNotice.href;
   const players = root.querySelector<HTMLInputElement>('#players')!;
   const availability = root.querySelector<HTMLElement>('#availability')!;
   const issue = root.querySelector<HTMLButtonElement>('#issue')!;
@@ -247,7 +245,6 @@ import { sitePath } from '../../utils/urls';
     players.max = String(Math.max(1, Math.min(999, remaining ?? 999)));
     availability.textContent = loadingEvent ? 'Ověřujeme volná místa…' : formatRemainingPlaces(remaining);
     availability.hidden = !availability.textContent;
-    privacyNotice.href = selected?.privacyNoticeUrl ?? defaultPrivacyNotice;
     issue.disabled = sending || !!pendingRequest || !selected || loadingEvent || remaining === 0;
     fields.disabled = sending;
     retryPayment.hidden = sending || !pendingRequest;

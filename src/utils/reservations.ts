@@ -11,7 +11,6 @@ export type ReservationEvent = {
   requiresEmail?: boolean;
   startsAt?: string | null;
   venue?: string | null;
-  privacyNoticeUrl?: string | null;
 };
 
 const api = (import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.ts.net:10000').replace(/\/$/, '');
