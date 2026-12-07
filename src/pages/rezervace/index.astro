@@ -60,15 +60,6 @@ import { sitePath } from '../../utils/urls';
               </div>
             </aside>
           </div>
-          <div class="mobile-reservation">
-            <button type="button" class="mobile-edit" id="mobile-edit-selection" aria-controls="table-inputs" disabled>
-              <span class="selection-total" aria-live="polite">
-                <span data-seat-count>0 míst</span><strong data-seat-total>0 Kč</strong>
-              </span>
-              <i class="ph ph-pencil-simple" aria-hidden="true"></i>
-            </button>
-            <button type="button" data-contact-next disabled>Pokračovat k údajům</button>
-          </div>
         </section>
         <section id="contact-section" class="reservation-panel contact-panel">
           <div id="table-contact" hidden>
@@ -168,7 +159,6 @@ import { sitePath } from '../../utils/urls';
   const contactSection = root.querySelector<HTMLElement>('#contact-section')!;
   const contactButtons = root.querySelectorAll<HTMLButtonElement>('[data-contact-next]');
   const backToTables = root.querySelector<HTMLButtonElement>('#back-to-tables')!;
-  const mobileEdit = root.querySelector<HTMLButtonElement>('#mobile-edit-selection')!;
   const eventDate = new Intl.DateTimeFormat('cs-CZ', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Prague',
   });
@@ -233,8 +223,6 @@ import { sitePath } from '../../utils/urls';
       chosen.map(item => `${tablePicker.label(item.tableId)} · ${seatCount(item.places)}`).join(' / ');
     root.querySelectorAll('[data-seat-count]').forEach(element => { element.textContent = seatCount(count); });
     root.querySelectorAll('[data-seat-total]').forEach(element => { element.textContent = total; });
-    mobileEdit.disabled = !count;
-    mobileEdit.setAttribute('aria-label', `Upravit výběr, ${seatCount(count)}, ${total}`);
     for (const button of contactButtons) button.disabled = !count || count > 999 || !tablePicker.valid() || loadingEvent;
     root.querySelector('#price')!.textContent = event
       ? isTables ? `Celkem ${total}` : `${money.format(event.amountHellers / 100)} ${unit}${total ? ` · celkem ${total}` : ''}`
@@ -484,7 +472,6 @@ import { sitePath } from '../../utils/urls';
     updateForm();
     root.querySelector<HTMLElement>('#tables-title')!.focus();
   });
-  mobileEdit.addEventListener('click', () => root.querySelector<HTMLElement>('#selection-title')!.focus());
   async function startNewRegistration() {
     activePayment = undefined;
     participant.value = '';
@@ -512,19 +499,22 @@ import { sitePath } from '../../utils/urls';
 
 <style>
   .reservation {
-    --reservation-bg: #f9f6f2;
-    --reservation-panel: #fdfaf7;
-    --reservation-line: #dfd6ce;
-    --table-available: #edf2db;
-    --table-partial: #fff0c8;
-    --table-partial-border: #986821;
-    --table-occupied: #e9e4e0;
-    --table-ink: #253219;
-    background: var(--reservation-bg);
-    padding: clamp(18px, 3vw, 36px) clamp(16px, 3vw, 40px) clamp(32px, 5vw, 64px);
+    --reservation-panel: #fff;
+    --reservation-line: #dedede;
+    --table-available: #fff;
+    --table-partial: #f5f5f3;
+    --table-occupied: #e9e9e7;
+    --table-selected: #fdebed;
+    --table-outline: #777;
+    background: var(--reservation-panel);
+    border: 1px solid var(--reservation-line);
+    border-radius: 1rem;
+    margin: clamp(12px, 3vw, 36px) auto;
+    max-width: 62rem;
+    padding: clamp(16px, 3vw, 32px);
   }
-  :global(main:has(> .reservation)) { width: min(100%, 1440px); }
-  .reservation h1 { margin: .15rem 0 .4rem; font-size: clamp(2.2rem, 5vw, 4.25rem); letter-spacing: -.055em; line-height: 1.12; }
+  :global(main:has(> .reservation)) { width: min(calc(100% - 24px), 62rem); }
+  .reservation h1 { margin: .15rem 0 .4rem; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.055em; line-height: 1.12; }
   .reservation h2 { margin: 0; font-size: clamp(1.3rem, 2.15vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
   .reservation-back { min-height: 40px; margin-bottom: .35rem; }
   .event-details {
@@ -546,17 +536,18 @@ import { sitePath } from '../../utils/urls';
   #table-contact { margin-bottom: 1.35rem; }
   #table-contact h2 { margin-top: .55rem; }
   #table-summary { margin: .45rem 0 0; color: var(--muted); }
-  .table-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(16rem, 28%, 23rem); gap: 1rem; }
+  .table-layout { display: grid; gap: 1rem; }
+  .map-panel, .selection-panel { border: 0; border-top: 1px solid var(--reservation-line); border-radius: 0; padding: 1rem 0 0; }
   .map-header { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem 1rem; justify-content: space-between; padding-bottom: .85rem; border-bottom: 1px solid var(--reservation-line); }
   .map-header p { margin: .3rem 0 0; }
   .map-tools, .plan-legend { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .85rem; }
   .plan-legend { margin: 0; padding: 0; list-style: none; font-size: .82rem; }
   .plan-legend li { display: flex; align-items: center; gap: .28rem; white-space: nowrap; }
   .swatch { display: inline-block; width: .9rem; height: .9rem; border-radius: .23rem; border: 1px solid; }
-  .swatch.available { background: var(--table-available); border-color: #70864b; }
-  .swatch.partial { background: var(--table-partial); border-color: var(--table-partial-border); }
-  .swatch.selected { background: var(--action-color); border-color: var(--action-color); }
-  .swatch.occupied { background: var(--table-occupied); border-color: #a59c93; }
+  .swatch.available { background: var(--table-available); border-color: var(--table-outline); }
+  .swatch.partial { background: var(--table-partial); border-color: var(--table-outline); }
+  .swatch.selected { background: var(--table-selected); border-color: var(--action-color); }
+  .swatch.occupied { background: var(--table-occupied); border-color: #a1a1a1; }
   .reservation button.view-toggle {
     display: inline-flex; align-items: center; gap: .35rem; border: 0; padding: .3rem 0;
     background: transparent; color: var(--action-color); font-size: .88rem; text-decoration: underline; text-underline-offset: .15em;
@@ -570,26 +561,26 @@ import { sitePath } from '../../utils/urls';
     min-width: var(--plan-min-width); min-height: var(--plan-min-height); aspect-ratio: var(--plan-aspect);
   }
   .table-plan :global(.hall-floor) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .table-plan :global(.hall-floor rect) { fill: #fbf3e3; }
-  .table-plan :global(.hall-floor path) { stroke: #9c856f; stroke-width: 1.5px; fill: none; }
+  .table-plan :global(.hall-floor rect) { fill: #f5f5f3; }
+  .table-plan :global(.hall-floor path) { stroke: #b7b7b5; stroke-width: 1.5px; fill: none; }
   .table-plan :global(.hall-label) { z-index: 1; pointer-events: none; justify-self: center; align-self: center; text-align: center; font-weight: 720; font-size: clamp(.66rem, 2cqw, 1.1rem); width: max-content; max-width: min(24cqw, 12rem); overflow-wrap: anywhere; }
-  .table-plan :global(.hall-stage) { justify-self: stretch; width: auto; max-width: none; margin-inline: .1rem; background: #e7ded6; border: 1px solid #aa9786; border-radius: 0 0 .2rem .2rem; }
+  .table-plan :global(.hall-stage) { justify-self: stretch; width: auto; max-width: none; margin-inline: .1rem; background: #e4e4e2; border: 1px solid #b7b7b5; border-radius: 0 0 .2rem .2rem; }
   .reservation :global(button.hall-table) {
     display: inline-flex; flex-direction: column; position: relative; z-index: 2; align-items: center; justify-content: center; gap: .1rem;
     align-self: center; justify-self: center; width: min(3.9rem, calc(var(--pin-span) / var(--columns)));
     min-width: 22px; min-height: 24px; height: clamp(24px, 6cqw, 42px); padding: 0 .12rem;
-    border: 1px solid #70864b; border-radius: .38rem; background: var(--table-available);
-    color: var(--table-ink); line-height: 1; font-size: clamp(.66rem, 2.1cqw, 1.05rem);
+    border: 1px solid var(--table-outline); border-radius: .65rem; background: var(--table-available);
+    color: var(--ink); line-height: 1; font-size: clamp(.66rem, 2.1cqw, 1.05rem);
   }
   .reservation :global(.pin-number), .reservation :global(.pin-capacity) { max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
   .reservation :global(.pin-capacity) { font-size: clamp(.52rem, 1.65cqw, .72rem); font-variant-numeric: tabular-nums; }
   .reservation :global(.hall-table[aria-pressed=false][aria-disabled=false] i),
   .reservation :global(.list-table[aria-pressed=false] i) { display: none; }
   .reservation :global(.hall-table[data-occupancy=partial][aria-pressed=false]) {
-    background: var(--table-partial); color: #59400e; border-color: var(--table-partial-border);
+    background: var(--table-partial);
   }
-  .reservation :global(.hall-table[aria-pressed=true]) { background: var(--action-color); color: #fff; border-color: var(--action-color); }
-  .reservation :global(.hall-table[aria-disabled=true]) { background: var(--table-occupied); color: #625851; border-color: #a59c93; cursor: default; }
+  .reservation :global(.hall-table[aria-pressed=true]) { background: var(--table-selected); color: var(--action-color); border-color: var(--action-color); }
+  .reservation :global(.hall-table[aria-disabled=true]) { background: var(--table-occupied); color: #505050; border-color: #a1a1a1; cursor: default; }
   .reservation :global(.hall-table:is([aria-pressed=true], [aria-disabled=true]) i) { position: absolute; top: .1rem; right: .15rem; font-size: .75em; }
   .reservation :global(.hall-table:focus-visible) { z-index: 3; }
   .table-list { margin: .4rem 0 0; padding: 0; list-style: none; }
@@ -621,12 +612,11 @@ import { sitePath } from '../../utils/urls';
   .selection-total { display: flex; gap: .45rem; align-items: baseline; justify-content: space-between; margin-block: .9rem; }
   .selection-total strong { font-size: 1.35rem; }
   .selection-actions button { width: 100%; }
-  .mobile-reservation { display: none; }
   .reservation :global(label), dt { font-weight: 720; }
   .reservation :global(input), .reservation :global(button) { font: inherit; }
   .contact-panel input { display: block; width: 100%; margin: .2rem 0 .85rem; padding: .65rem .75rem; border: 1px solid #929292; color: var(--ink); background: white; }
   .reservation :global(button) {
-    min-height: 44px; padding: .55rem .85rem; border: 1px solid var(--action-color); border-radius: .4rem;
+    min-height: 44px; padding: .55rem .85rem; border: 1px solid var(--action-color); border-radius: .72rem;
     background: var(--action-color); color: white; font-weight: 700; cursor: pointer;
   }
   .reservation :global(button:disabled) { opacity: .48; cursor: default; }
@@ -637,20 +627,9 @@ import { sitePath } from '../../utils/urls';
   @media (max-width: 760px) {
     .reservation { padding-inline: 12px; }
     .table-layout { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
-    .map-panel { padding: 12px; }
     .map-header { gap: .4rem; }
     .map-tools { width: 100%; justify-content: space-between; gap: 0 .45rem; }
     .plan-legend { gap: .3rem .6rem; }
-    .selection-actions { display: none; }
-    .mobile-reservation {
-      display: flex; align-items: center; justify-content: space-between; gap: .55rem;
-      position: sticky; bottom: 0; z-index: 4; margin-top: .65rem; padding: .5rem 0 calc(.5rem + env(safe-area-inset-bottom));
-      border-top: 1px solid var(--reservation-line); background: var(--reservation-bg);
-    }
-    .mobile-reservation .selection-total { flex-direction: column; gap: 0; margin: 0; line-height: 1.24; font-size: .9rem; }
-    .mobile-reservation .selection-total strong { font-size: 1.12rem; }
-    .reservation button.mobile-edit { display: flex; align-items: center; gap: .45rem; padding: 0 .25rem; border: 0; background: transparent; color: var(--ink); text-align: left; }
-    .mobile-edit i { color: var(--action-color); }
     .event-details { column-gap: .9rem; }
     .event-details li + li { border: 0; margin: 0; padding: 0; }
     .reservation :global(.hall-table:is([aria-pressed=true], [aria-disabled=true]) i) {
