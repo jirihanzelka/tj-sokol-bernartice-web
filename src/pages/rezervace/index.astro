@@ -507,13 +507,8 @@ import { sitePath } from '../../utils/urls';
     --table-selected: #fdebed;
     --table-outline: #777;
     background: var(--reservation-panel);
-    border: 1px solid var(--reservation-line);
-    border-radius: 1rem;
-    margin: clamp(12px, 3vw, 36px) auto;
-    max-width: 62rem;
-    padding: clamp(16px, 3vw, 32px);
+    padding: clamp(24px, 4vw, 48px) var(--content-gutter);
   }
-  :global(main:has(> .reservation)) { width: min(calc(100% - 24px), 62rem); }
   .reservation h1 { margin: .15rem 0 .4rem; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.055em; line-height: 1.12; }
   .reservation h2 { margin: 0; font-size: clamp(1.3rem, 2.15vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
   .reservation-back { min-height: 40px; margin-bottom: .35rem; }
@@ -536,7 +531,7 @@ import { sitePath } from '../../utils/urls';
   #table-contact { margin-bottom: 1.35rem; }
   #table-contact h2 { margin-top: .55rem; }
   #table-summary { margin: .45rem 0 0; color: var(--muted); }
-  .table-layout { display: grid; gap: 1rem; }
+  .table-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(15rem, 27%, 19rem); gap: clamp(1rem, 2.5vw, 2rem); align-items: start; }
   .map-panel, .selection-panel { border: 0; border-top: 1px solid var(--reservation-line); border-radius: 0; padding: 1rem 0 0; }
   .map-header { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem 1rem; justify-content: space-between; padding-bottom: .85rem; border-bottom: 1px solid var(--reservation-line); }
   .map-header p { margin: .3rem 0 0; }
@@ -624,9 +619,10 @@ import { sitePath } from '../../utils/urls';
   .reservation :global(:is(button, input, a):focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
   .field-help { margin: -.25rem 0 .8rem; color: var(--muted); font-size: .9rem; }
   .price { margin: .5rem 0 1rem; font-size: 1.25rem; font-weight: 750; }
-  @media (max-width: 760px) {
-    .reservation { padding-inline: 12px; }
+  @media (max-width: 900px) {
     .table-layout { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  }
+  @media (max-width: 760px) {
     .map-header { gap: .4rem; }
     .map-tools { width: 100%; justify-content: space-between; gap: 0 .45rem; }
     .plan-legend { gap: .3rem .6rem; }
