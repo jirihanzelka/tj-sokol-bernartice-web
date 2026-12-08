@@ -23,6 +23,7 @@ import { sitePath } from '../../utils/urls';
     <button id="retry-payment" type="button" class="secondary" hidden>Zkusit odeslat stejnou přihlášku znovu</button>
     <noscript><p>Pro vystavení QR platby zapněte JavaScript a obnovte stránku.</p></noscript>
     <form id="reservation-form" hidden>
+      <p id="reservation-test" class="field-help" hidden><strong>Testovací akce. Neposílejte skutečnou platbu.</strong></p>
       <fieldset id="reservation-fields">
         <section id="tables-section" aria-labelledby="tables-title" hidden>
           <div class="table-layout">
@@ -131,7 +132,7 @@ import { sitePath } from '../../utils/urls';
   };
   type StoredRegistration = RequestData & { confirmed?: true; contact?: string };
   type Payment = {
-    eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string;
+    eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string; isTest?: boolean;
     tableSelections?: { tableId: string; label: string; places: number }[]; paymentDueAt?: string | null; status?: 'waiting' | 'paid'; paymentEmailQueued?: boolean;
   };
 
@@ -265,6 +266,7 @@ import { sitePath } from '../../utils/urls';
     availability.hidden = !availability.textContent;
     issue.disabled = chooseTables || sending || !!pendingRequest || !selected || loadingEvent || remaining === 0;
     fields.disabled = sending;
+    root.querySelector<HTMLElement>('#reservation-test')!.hidden = !selected?.isTest;
     retryPayment.hidden = sending || !pendingRequest;
     showPrice();
   }
@@ -328,16 +330,17 @@ import { sitePath } from '../../utils/urls';
     activePayment = result;
     showEventName(result.eventName);
     const paid = result.status === 'paid';
+    const test = result.isTest === true;
     const heading = root.querySelector<HTMLElement>('#payment-title')!;
     heading.textContent = paid ? 'Platba potvrzena' : 'Místo rezervováno';
     root.querySelector('#payment-for')!.textContent = `${result.eventName} · ${result.participant} · Počet osob ${result.players}${result.tableSelections?.length ? ' · ' + result.tableSelections.map(t => `${tableLabel(t.label)}: ${t.places}`).join(', ') : ''}`;
-    root.querySelector('#payment-status')!.textContent = paid ? 'Uhrazeno' : 'Čeká na platbu';
-    root.querySelector<HTMLElement>('#payment-instructions')!.hidden = paid;
+    root.querySelector('#payment-status')!.textContent = test ? 'Testovací akce. Neposílejte skutečnou platbu.' : paid ? 'Uhrazeno' : 'Čeká na platbu';
+    root.querySelector<HTMLElement>('#payment-instructions')!.hidden = paid || test;
     root.querySelector<HTMLElement>('#payment-details')!.hidden = paid;
-    root.querySelector<HTMLElement>('#payment-review')!.hidden = paid;
-    root.querySelector<HTMLElement>('#payment-email')!.hidden = paid || !result.paymentEmailQueued;
+    root.querySelector<HTMLElement>('#payment-review')!.hidden = paid || test;
+    root.querySelector<HTMLElement>('#payment-email')!.hidden = paid || test || !result.paymentEmailQueued;
     const deadline = root.querySelector<HTMLElement>('#payment-deadline')!;
-    deadline.hidden = !result.paymentDueAt || paid;
+    deadline.hidden = !result.paymentDueAt || paid || test;
     if (result.paymentDueAt) {
       const due = new Date(result.paymentDueAt);
       deadline.textContent = `Zaplaťte prosím co nejdříve. Platba musí být připsána do ${pragueDate.format(due)} v ${pragueTime.format(due)}, jinak může pořadatel místo uvolnit.`;

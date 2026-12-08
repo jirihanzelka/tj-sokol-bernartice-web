@@ -5,6 +5,7 @@ export type ReservationEvent = {
   amountHellers: number;
   unit: 'team' | 'person';
   isDefault: boolean;
+  isTest?: boolean;
   remainingPlaces?: number | null;
   registrationOpen?: boolean;
   showFee?: boolean;
