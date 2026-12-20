@@ -108,15 +108,15 @@ const sectionNames = new Map(clubSections.map((section) => [section.slug, sectio
         time.querySelector('span')!.textContent = pragueTime.format(start);
         row.querySelector('h3')!.textContent = event.name;
         row.querySelector('[data-venue]')!.textContent = event.venue!;
-        if (event.showFee) {
+        if (event.registrationOpen && event.showFee) {
           const fee = row.querySelector<HTMLElement>('[data-fee]')!;
           const feeLabel = event.reservationType === 'tables' ? 'Vstupné' : 'Startovné';
           fee.textContent = `${feeLabel} ${reservationMoney.format(event.amountHellers / 100)} ${event.unit === 'team' ? 'za tým' : 'za osobu'}`;
           fee.hidden = false;
         }
-        const places = formatRemainingPlaces(event.remainingPlaces);
-        row.querySelector('[data-availability]')!.textContent = event.registrationOpen || event.remainingPlaces === 0
-          ? places : [places, 'Přihlášky jsou uzavřené.'].filter(Boolean).join(' ');
+        if (event.registrationOpen) {
+          row.querySelector('[data-availability]')!.textContent = formatRemainingPlaces(event.remainingPlaces);
+        }
         const link = row.querySelector<HTMLAnchorElement>('.calendar-registration')!;
         if (event.registrationOpen && event.remainingPlaces != null && event.remainingPlaces > 0) {
           link.href = sitePath(`rezervace/?${new URLSearchParams({ akce: event.id })}`);
