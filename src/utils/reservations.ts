@@ -1,18 +1,22 @@
-export type ReservationEvent = {
+type EventInformation = {
   id: string;
-  reservationType?: 'capacity' | 'tables';
   name: string;
-  amountHellers: number;
-  unit: 'team' | 'person';
-  isDefault: boolean;
-  isTest?: boolean;
-  remainingPlaces?: number | null;
-  registrationOpen?: boolean;
-  showFee?: boolean;
-  requiresEmail?: boolean;
   startsAt?: string | null;
   venue?: string | null;
 };
+
+export type OpenReservationEvent = EventInformation & {
+  reservationType: 'capacity' | 'tables';
+  amountHellers: number;
+  unit: 'team' | 'person';
+  remainingPlaces: number;
+  registrationOpen: true;
+  showFee: boolean;
+};
+
+export type ReservationEvent = OpenReservationEvent | (EventInformation & {
+  registrationOpen: false;
+});
 
 const api = (import.meta.env.PUBLIC_RESERVATIONS_API ?? 'https://nuc.tail35ef60.ts.net:10000').replace(/\/$/, '');
 
@@ -23,6 +27,8 @@ export const reservationMoney = new Intl.NumberFormat('cs-CZ', {
 export const pragueDate = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'Europe/Prague' });
 export const pragueTime = new Intl.DateTimeFormat('cs-CZ', { timeStyle: 'short', timeZone: 'Europe/Prague' });
 
+export function fetchReservationEvents(calendar?: false): Promise<OpenReservationEvent[]>;
+export function fetchReservationEvents(calendar: true): Promise<ReservationEvent[]>;
 export async function fetchReservationEvents(calendar = false): Promise<ReservationEvent[]> {
   const response = await fetch(`${api}/api/v1/events${calendar ? '?calendar=true' : ''}`, {
     cache: 'no-store', signal: AbortSignal.timeout(12000),

@@ -23,7 +23,6 @@ import { sitePath } from '../../utils/urls';
     <button id="retry-payment" type="button" class="secondary" hidden>Zkusit odeslat stejnou přihlášku znovu</button>
     <noscript><p>Pro vystavení QR platby zapněte JavaScript a obnovte stránku.</p></noscript>
     <form id="reservation-form" hidden>
-      <p id="reservation-test" class="field-help" hidden><strong>Testovací akce. Neposílejte skutečnou platbu.</strong></p>
       <fieldset id="reservation-fields">
         <section id="tables-section" aria-labelledby="tables-title" hidden>
           <div class="table-layout">
@@ -123,16 +122,15 @@ import { sitePath } from '../../utils/urls';
 <script>
   import { site } from '../../data/site';
   import { fetchReservationEvents, fetchTablePlan, formatRemainingPlaces, paymentsEndpoint, pragueDate, pragueTime,
-    reservationMoney as money, type ReservationEvent } from '../../utils/reservations';
+    reservationMoney as money, type OpenReservationEvent } from '../../utils/reservations';
   import { createTablePicker, seatCount, tableLabel, type TableConflict } from '../../utils/reservation-tables';
 
   type RequestData = {
-    requestId: string; eventId: string; participant: string; phone?: string; email?: string;
-    players: number; amountHellers: number; unit: ReservationEvent['unit']; tableSelections?: { tableId: string; places: number }[];
+    requestId: string; eventId: string; participant: string; email: string; version: 2;
+    players: number; amountHellers: number; unit: OpenReservationEvent['unit']; tableSelections?: { tableId: string; places: number }[];
   };
-  type StoredRegistration = RequestData & { confirmed?: true; contact?: string };
   type Payment = {
-    eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string; isTest?: boolean;
+    eventName: string; participant: string; players: number; amountHellers: number; account: string; vs: string; qrPng: string;
     tableSelections?: { tableId: string; label: string; places: number }[]; paymentDueAt?: string | null; status?: 'waiting' | 'paid'; paymentEmailQueued?: boolean;
   };
 
@@ -151,9 +149,9 @@ import { sitePath } from '../../utils/urls';
   const retryPayment = root.querySelector<HTMLButtonElement>('#retry-payment')!;
   const paymentSection = root.querySelector<HTMLElement>('#payment')!;
   const newPayment = root.querySelector<HTMLButtonElement>('#new-payment')!;
-  const pendingStorageKey = `sokol-payment-pending:${linkedEvent}`;
+  const pendingStorageKey = `sokol-payment-pending-v2:${linkedEvent}`;
   let pendingRequest = readPendingRequest();
-  let selectedEvent: ReservationEvent | undefined;
+  let selectedEvent: OpenReservationEvent | undefined;
   let activePayment: Payment | undefined;
   const tableSection = root.querySelector<HTMLElement>('#tables-section')!;
   const tablePicker = createTablePicker(tableSection, showPrice);
@@ -171,36 +169,12 @@ import { sitePath } from '../../utils/urls';
 
   function readPendingRequest(): RequestData | undefined {
     if (!linkedEvent) return;
-    let pending: RequestData | undefined;
     try {
-      const read = (key: string) => {
-        try { return JSON.parse(sessionStorage.getItem(key) ?? 'null'); } catch { return null; }
-      };
-      const current = read(pendingStorageKey);
-      const historyKey = `sokol-reservation-v3:${linkedEvent}`;
-      const legacyKey = `sokol-reservation-v2:${linkedEvent}`;
-      const history = read(historyKey);
-      const legacy = read('sokol-reservation-v2');
-      const entries: (StoredRegistration | null)[] = [
-        current, ...(Array.isArray(history) ? history.reverse() : []), read(legacyKey), legacy,
-      ];
-      const record = entries.find(entry =>
-        entry?.eventId === linkedEvent && !entry.confirmed && entry.requestId && entry.participant &&
-        Number.isInteger(entry.players) && Number.isInteger(entry.amountHellers));
-      if (record) {
-        const { requestId, eventId, participant, players, amountHellers, unit, contact, tableSelections } = record;
-        const email = record.email ?? (contact?.includes('@') ? contact : undefined);
-        const phone = record.phone ?? (contact && !contact.includes('@') ? contact : undefined);
-        if (email || phone) {
-          pending = { requestId, eventId, participant, players, amountHellers, unit, email, phone, tableSelections };
-          sessionStorage.setItem(pendingStorageKey, JSON.stringify(pending));
-        }
-      }
-      sessionStorage.removeItem(historyKey);
-      sessionStorage.removeItem(legacyKey);
-      if (legacy?.eventId === linkedEvent) sessionStorage.removeItem('sokol-reservation-v2');
+      const record = JSON.parse(sessionStorage.getItem(pendingStorageKey) ?? 'null') as RequestData | null;
+      if (record?.version === 2 && record.eventId === linkedEvent && record.requestId && record.participant && record.email &&
+          Number.isInteger(record.players) && Number.isInteger(record.amountHellers)) return record;
     } catch { /* Storage is optional. */ }
-    return pending;
+
   }
 
   function setPendingRequest(request?: RequestData) {
@@ -230,7 +204,7 @@ import { sitePath } from '../../utils/urls';
       : '';
   }
 
-  function showEventDetails(event: ReservationEvent) {
+  function showEventDetails(event: OpenReservationEvent) {
     const start = event.startsAt ? new Date(event.startsAt) : null;
     const dateTime = start && Number.isFinite(start.getTime())
       ? `${eventDate.format(start)} · ${pragueTime.format(start)}` : '';
@@ -266,7 +240,6 @@ import { sitePath } from '../../utils/urls';
     availability.hidden = !availability.textContent;
     issue.disabled = chooseTables || sending || !!pendingRequest || !selected || loadingEvent || remaining === 0;
     fields.disabled = sending;
-    root.querySelector<HTMLElement>('#reservation-test')!.hidden = !selected?.isTest;
     retryPayment.hidden = sending || !pendingRequest;
     showPrice();
   }
@@ -290,7 +263,7 @@ import { sitePath } from '../../utils/urls';
         showEventName(selectedEvent.name);
         showEventDetails(selectedEvent);
       }
-      if (!selectedEvent || selectedEvent.registrationOpen === false || selectedEvent.remainingPlaces === 0) {
+      if (!selectedEvent || selectedEvent.remainingPlaces === 0) {
         form.hidden = true;
         status.textContent = message || (selectedEvent?.remainingPlaces === 0
           ? 'Všechna místa na této akci jsou obsazená.'
@@ -330,17 +303,16 @@ import { sitePath } from '../../utils/urls';
     activePayment = result;
     showEventName(result.eventName);
     const paid = result.status === 'paid';
-    const test = result.isTest === true;
     const heading = root.querySelector<HTMLElement>('#payment-title')!;
     heading.textContent = paid ? 'Platba potvrzena' : 'Místo rezervováno';
     root.querySelector('#payment-for')!.textContent = `${result.eventName} · ${result.participant} · Počet osob ${result.players}${result.tableSelections?.length ? ' · ' + result.tableSelections.map(t => `${tableLabel(t.label)}: ${t.places}`).join(', ') : ''}`;
-    root.querySelector('#payment-status')!.textContent = test ? 'Testovací akce. Neposílejte skutečnou platbu.' : paid ? 'Uhrazeno' : 'Čeká na platbu';
-    root.querySelector<HTMLElement>('#payment-instructions')!.hidden = paid || test;
+    root.querySelector('#payment-status')!.textContent = paid ? 'Uhrazeno' : 'Čeká na platbu';
+    root.querySelector<HTMLElement>('#payment-instructions')!.hidden = paid;
     root.querySelector<HTMLElement>('#payment-details')!.hidden = paid;
-    root.querySelector<HTMLElement>('#payment-review')!.hidden = paid || test;
-    root.querySelector<HTMLElement>('#payment-email')!.hidden = paid || test || !result.paymentEmailQueued;
+    root.querySelector<HTMLElement>('#payment-review')!.hidden = paid;
+    root.querySelector<HTMLElement>('#payment-email')!.hidden = paid || !result.paymentEmailQueued;
     const deadline = root.querySelector<HTMLElement>('#payment-deadline')!;
-    deadline.hidden = !result.paymentDueAt || paid || test;
+    deadline.hidden = !result.paymentDueAt || paid;
     if (result.paymentDueAt) {
       const due = new Date(result.paymentDueAt);
       deadline.textContent = `Zaplaťte prosím co nejdříve. Platba musí být připsána do ${pragueDate.format(due)} v ${pragueTime.format(due)}, jinak může pořadatel místo uvolnit.`;
@@ -390,6 +362,7 @@ import { sitePath } from '../../utils/urls';
     void issuePayment({
       requestId: crypto.randomUUID(), eventId: selected.id, participant: name,
       email: emailValue,
+      version: 2,
       tableSelections: selectedTables,
       players: count,
       amountHellers: selected.amountHellers,
