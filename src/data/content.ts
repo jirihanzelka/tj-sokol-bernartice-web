@@ -222,30 +222,3 @@ export const historyPhotos = [
   { image: photoExercise, label: 'Společné cvičení', alt: 'Skupinové cvičení na venkovním hřišti' },
   { image: photoArchive23, label: 'Volejbalové utkání', alt: 'Historické volejbalové utkání na venkovním hřišti' },
 ];
-
-export const supportYears = [
-  {
-    year: 2026,
-    published: '22. 12. 2026',
-  },
-  {
-    year: 2025,
-    published: '17. 3. 2026 13:17',
-  },
-  {
-    year: 2024,
-    published: '7. 11. 2024 07:28',
-  },
-  {
-    year: 2023,
-    published: '7. 2. 2024 07:31',
-  },
-  {
-    year: 2022,
-    published: '12. 12. 2022 12:48',
-  },
-  {
-    year: 2021,
-    published: '14. 12. 2021 15:24',
-  },
-];

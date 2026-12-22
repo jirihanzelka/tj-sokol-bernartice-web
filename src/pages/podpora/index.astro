@@ -1,7 +1,6 @@
 ---
 import { Image } from 'astro:assets';
 import mskLogo from '../../assets/supporters/msk.png';
-import { supportYears } from '../../data/content';
 import ContentLayout from '../../layouts/ContentLayout.astro';
 ---
 
@@ -15,30 +14,18 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
       <Image class="support-logo" src={mskLogo} alt="" width={344} />
       <div>
         <h2 class="compact-row-title" id="msk-title">Moravskoslezský kraj</h2>
-        <p>TJ Sokol Bernartice nad Odrou, spolek byl v letech 2021–2026 podporován a spolufinancován z rozpočtu Moravskoslezského kraje.</p>
+        <p>TJ Sokol Bernartice nad Odrou byl v roce <strong>2026</strong> podporován a spolufinancován z rozpočtu Moravskoslezského kraje.</p>
+        <p>Kraj naši činnost podporoval také v letech 2021–2025.</p>
+        <p class="support-thanks">Děkujeme za dlouhodobou podporu.</p>
         <a class="compact-link" href="https://www.msk.cz/" target="_blank" rel="noreferrer">
           Oficiální web kraje <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
         </a>
       </div>
     </section>
-
-    <section aria-labelledby="archive-title">
-      <h2 class="compact-row-title" id="archive-title">Přehled podpory 2021–2026</h2>
-      <p>Data v přehledu označují zveřejnění oznámení o podpoře.</p>
-      <ol class="compact-list archive-list" role="list">
-        {supportYears.map((item) => (
-          <li>
-            <strong>{item.year}</strong>
-            <span>{item.published}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
   </div>
 </ContentLayout>
 
 <style>
-  .support { display: grid; gap: clamp(24px, 4vw, 40px); }
   .support-lead {
     display: grid;
     grid-template-columns: minmax(0, 172px) minmax(0, 1fr);
@@ -48,10 +35,8 @@ import ContentLayout from '../../layouts/ContentLayout.astro';
 
   .support-logo { display: block; width: min(100%, 172px); height: auto; }
   .support p { max-width: 62ch; margin: 6px 0 0; color: var(--muted); }
-  .archive-list { margin-top: 12px; }
-  .archive-list li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 12px; padding-block: 10px; }
-  .archive-list strong { color: var(--action-color); }
-  .archive-list span { font-variant-numeric: tabular-nums; }
+  .support p + p { margin-top: 12px; }
+  .support .support-thanks { color: var(--ink); font-weight: 700; }
 
   @media (max-width: 560px) {
     .support-lead { grid-template-columns: minmax(0, 1fr); }

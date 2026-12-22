@@ -12,6 +12,8 @@ Stav k 2. září 2026. Tento soubor odděluje technicky implementovaný obsah o
 | Kontakt a vedení | ARES, spolkový rejstřík a potvrzení TJ | Právní identita a předseda ověřeni v registru; telefon potvrzen TJ 3. září 2026 | V patičce se zveřejní schválené údaje bez e-mailu a formuláře. |
 | Podpora MSK 2021–2025 | Pět původních oznámení na Webnode | Roky, textový význam a zobrazená data ověřené | Doložit smluvní podmínky publicity, umístění, dobu zveřejnění a schválený soubor loga. |
 
+Podpora MSK za rok 2026 byla na novém webu zveřejněna 22. prosince 2026 na základě e-mailové žádosti TJ (commit `ce5abdb`). Oznámení za roky 2021–2025 a jejich původní data zveřejnění jsou evidována v [plánu rozšíření webu](site-expansion-plan.md#t51--převést-ověřený-archiv-msk). Veřejná stránka od 22. prosince 2026 uvádí aktuální rok a souhrn předchozích let.
+
 ## Lokální média
 
 - `src/assets/history/` — kroniky a vybrané archivní fotografie stažené z původního Webnode; stav práv čeká na potvrzení TJ.
