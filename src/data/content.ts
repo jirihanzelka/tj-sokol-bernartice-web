@@ -225,6 +225,10 @@ export const historyPhotos = [
 
 export const supportYears = [
   {
+    year: 2026,
+    published: '22. 12. 2026',
+  },
+  {
     year: 2025,
     published: '17. 3. 2026 13:17',
   },
